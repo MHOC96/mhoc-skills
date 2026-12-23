@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+work/
+output/
