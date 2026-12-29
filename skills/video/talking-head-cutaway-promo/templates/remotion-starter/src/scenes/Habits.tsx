@@ -20,7 +20,7 @@ const Plate: React.FC<IconProps> = ({ t, yellow }) => (
     <path d="M-31 9 A23.5 23.5 0 0 0 12 13 A25 25 0 0 1 -31 9 Z" fill="#8990A8" />
     <path d="M-24 -6 C-22 -17 -10 -13 -5 -15 C4 -18 11 -8 6 0 C4 5 12 10 5 16 C-1 21 -6 15 -13 18 C-23 21 -28 11 -23 5 C-21 1 -25 -2 -24 -6 Z" fill="#fff" />
     <circle cx={-10} cy={1} r={9.5} fill={yellow} />
-    <path d="M-1.5 -3 A9.5 9.5 0 0 1 -17 7.5 A12 12 0 0 0 -1.5 -3 Z" fill="#E39A00" />
+    <path d="M-1.5 -3 A9.5 9.5 0 0 1 -17 7.5 A12 12 0 0 0 -1.5 -3 Z" fill="var(--accent-dark)" />
     <path d="M-15 -1 A6 6 0 0 1 -11 -5" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" fill="none" />
     <g transform={`translate(34 ${-14 * swing(t, 5, 6, 0.55)}) rotate(${14 * swing(t, 5, 7, 0.55)})`}>
       <path d="M-9 -33 V-15 Q-9 -6 -4 -4 V29 Q-4 34 0 34 Q4 34 4 29 V-4 Q9 -6 9 -15 V-33 H4.5 V-17 H2.2 V-33 H-2.2 V-17 H-4.5 V-33 Z" fill="#fff" {...line} paintOrder="stroke" />
@@ -56,11 +56,11 @@ const Shoe: React.FC<IconProps> = ({ t, yellow, pink }) => {
       ))}
       <g transform={`translate(1 ${3 - Math.abs(s) * 12}) rotate(${-6 - s * 10})`}>
         <path d="M-35 -23 Q-37 -26 -32 -27 Q-28 -27 -26 -23 Q-21 -15 -12 -17 Q-6 -19 -2 -24 Q2 -27 6 -22 Q14 -10 27 -6 Q41 -2 41 13 H-38 Q-39 -4 -35 -23 Z" fill={pink} {...line} />
-        <path d="M-35.5 -20 Q-26 -8 -22 13 H-37 Q-38 -4 -35.5 -20 Z M25 -6.5 Q40 -3 41 12 H20 Q18 1 25 -6.5 Z" fill="#B3108F" />
+        <path d="M-35.5 -20 Q-26 -8 -22 13 H-37 Q-38 -4 -35.5 -20 Z M25 -6.5 Q40 -3 41 12 H20 Q18 1 25 -6.5 Z" fill="var(--accent2-dark)" />
         <path d="M-1 -9 L9 -17 M7 -3 L17 -11 M15 3 L24 -5" stroke={INK} strokeWidth={8.5} strokeLinecap="round" />
         <path d="M-1 -9 L9 -17 M7 -3 L17 -11 M15 3 L24 -5" stroke="#fff" strokeWidth={4.5} strokeLinecap="round" />
         <path d="M-41 11 H43 Q45 25 35 25 H-33 Q-42 25 -41 11 Z" fill={yellow} {...line} />
-        <path d="M-39 18.5 H42.5 Q41 23 35 23 H-33 Q-38 23 -39 18.5 Z" fill="#E39A00" />
+        <path d="M-39 18.5 H42.5 Q41 23 35 23 H-33 Q-38 23 -39 18.5 Z" fill="var(--accent-dark)" />
       </g>
     </g>
   );
@@ -73,7 +73,7 @@ const Moon: React.FC<IconProps> = ({ t, yellow }) => {
     <g>
       <g transform={`rotate(${16 * swing(t, 4, 10, 0.35)})`}>
         <path d="M8 -35 A36 36 0 1 0 34 13 A28 28 0 0 1 8 -35 Z" fill={yellow} {...line} />
-        <path d="M-25 -14 A32 32 0 0 0 29 18.5 A35 35 0 0 1 -31 8 A35 35 0 0 1 -25 -14 Z" fill="#E39A00" />
+        <path d="M-25 -14 A32 32 0 0 0 29 18.5 A35 35 0 0 1 -31 8 A35 35 0 0 1 -25 -14 Z" fill="var(--accent-dark)" />
         <circle cx={-14} cy={4} r={4} fill="#E9AE00" />
         <circle cx={-3} cy={15} r={3} fill="#E9AE00" />
       </g>
@@ -86,16 +86,21 @@ const Moon: React.FC<IconProps> = ({ t, yellow }) => {
 const RING_R = 452;
 const RC = { x: 520, y: 520 };
 
-/** Panel centre, turn, tile colours and light. */
-const PANELS = [
-  { x: 170, y: 262, ry: 20, rz: -4, fill: "#FFD60A", dark: "#D98E00", light: "#FFAE00", Icon: Plate },
-  { x: 890, y: 246, ry: -20, rz: 4, fill: "#FF2BD6", dark: "#A30C82", light: "#FF2BD6", Icon: Dumbbell },
+/** Darker side of a tile. The default colours have hand-picked shades. */
+const shade = (color: string, known: string, dark: string): string =>
+  color.toUpperCase() === known ? dark : mixHex(color, "#000000", 0.32);
+
+/** Panel centre, turn, tile colours and light. The first two follow the brand colours. */
+const panels = (accent: string, accent2: string) => [
+  { x: 170, y: 262, ry: 20, rz: -4, fill: accent, dark: shade(accent, "#FFD60A", "#D98E00"), light: shade(accent, "#FFD60A", "#FFAE00"), Icon: Plate },
+  { x: 890, y: 246, ry: -20, rz: 4, fill: accent2, dark: shade(accent2, "#FF2BD6", "#A30C82"), light: accent2, Icon: Dumbbell },
   { x: 166, y: 574, ry: 22, rz: 3, fill: "#FFFFFF", dark: "#A9AFC2", light: "#FF5A1F", Icon: Shoe },
   { x: 894, y: 560, ry: -22, rz: -3, fill: "#4C3BB0", dark: "#271B66", light: "#4F8DFF", Icon: Moon },
 ];
 const SIZE = 252;
 
 export const Habits: SceneComponent = ({ scene, frame, theme }) => {
+  const PANELS = panels(theme.accent, theme.accent2);
   const s0 = scene.startFrame;
   const t = frame - s0;
   const b0 = scene.beats[0] ?? s0 + 8;

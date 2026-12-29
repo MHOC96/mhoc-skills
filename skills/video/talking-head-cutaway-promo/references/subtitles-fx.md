@@ -282,7 +282,11 @@ For a few seconds the room disappears and an animated scene plays behind the cut
 | `glass_sweat` | - | Water drops running down the lens, in front of everything but the captions. No cut-out needed. Keeps clear of a centred face |
 | `graphics` | `scale`, `battery`, `paper`, `checklist`, `sweat`, `flame`, `splash` | Small drawing beside the head, placed with `--face`. Looks weaker than a scene; use it for what no scene covers |
 
-What each beat does and good lengths: `src/scenes/README.md` and `src/graphics/README.md` in the starter. For another topic, write a new scene component in `src/scenes/`, add its kind to `SceneKind` in `types.ts`, to `SceneLayer.tsx`, and to the kinds in `build_edit_plan.py` and `validate_edit_plan.py`. Show only what is said: no invented numbers, findings or logos.
+What each beat does and good lengths: `src/scenes/README.md` and `src/graphics/README.md` in the starter. For another topic, write a new scene component in `src/scenes/`, add its kind to `SceneKind` in `types.ts`, to `SceneLayer.tsx`, and to the kinds in `build_edit_plan.py` and `validate_edit_plan.py`. Show only what is said: no invented numbers, findings or logos. The included scenes suit fitness and health; for other topics reuse one only if it truly fits what is said.
+
+**Colours:** `research` and `habits` follow `theme.accent` and `theme.accent2`. Fire, ice, water and the draining battery keep natural colours, because those carry the meaning.
+
+**Font:** Anton for Latin and Gemunu Libre for Sinhala. To use a brand font, change it in `src/captions/fonts.ts`, then check all phrases again, since widths change.
 
 ### Full-body cut-out
 

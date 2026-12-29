@@ -10,6 +10,7 @@ import {
   type CalculateMetadataFunction,
 } from "remotion";
 import { GlassSweat } from "./scenes/GlassSweat";
+import { mixHex } from "./scenes/Research";
 import { SceneLayer, cutoutFilter, sceneClip } from "./scenes/SceneLayer";
 import { SoundLayer } from "./audio/SoundLayer";
 import { PunchCaptions } from "./captions/PunchCaptions";
@@ -17,6 +18,13 @@ import { GraphicsLayer } from "./graphics/GraphicsLayer";
 import { CameraRig } from "./motion/CameraRig";
 import { TransitionLayer } from "./motion/TransitionPack";
 import type { EditPlan, MatteClip } from "./types";
+
+/** Shaded sides of drawings. The default colours have hand-picked shades; brand colours get a darker mix. */
+const darkTones = ({ accent, accent2 }: EditPlan["theme"]): React.CSSProperties =>
+  ({
+    "--accent-dark": accent.toUpperCase() === "#FFD60A" ? "#E39A00" : mixHex(accent, "#000000", 0.3),
+    "--accent2-dark": accent2.toUpperCase() === "#FF2BD6" ? "#B3108F" : mixHex(accent2, "#000000", 0.3),
+  }) as React.CSSProperties;
 
 /**
  * full     = the finished picture and sound (what gets delivered)
@@ -159,7 +167,7 @@ export const SubtitlesFx: React.FC<SubtitlesFxProps> = ({ plan, voiceSrc, view, 
     );
   }
   return (
-    <AbsoluteFill style={{ backgroundColor: "black" }}>
+    <AbsoluteFill style={{ backgroundColor: "black", ...darkTones(plan.theme) }}>
       <TransitionLayer plan={plan}>
         <CameraRig plan={plan}>
           <AbsoluteFill>

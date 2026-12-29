@@ -22,14 +22,14 @@ const SCENES: Record<SceneKind, SceneComponent> = {
 };
 
 /** Light that each scene throws on the speaker's outline, and on the edge of the wipe. */
-const GLOW: Record<SceneKind, string> = {
+const glowOf = (kind: SceneKind, theme: EditPlan["theme"]): string => ({
   fire: "#FF8A1F",
   heatice: "#7FE3FF",
   water: "#38BDFF",
-  research: "#FF2BD6",
+  research: theme.accent2,
   battery: "#FFD60A",
-  habits: "#FF2BD6",
-};
+  habits: theme.accent2,
+})[kind];
 
 const REVEAL = 6;
 const RETURN = 5;
@@ -100,7 +100,7 @@ export const SceneLayer: React.FC<{ plan: EditPlan }> = ({ plan }) => {
   const c = cameraAt(plan, frame);
   const follow = ((1 + (c.scale - 1) * PARALLAX) / c.scale) * OVERSCAN;
   const Backdrop = SCENES[scene.kind];
-  const glow = GLOW[scene.kind];
+  const glow = glowOf(scene.kind, plan.theme);
   const strip = (from: number, size: number, fill: string, opacity = 1) => (
     <polygon points={`${from},0 ${from + size},0 ${from + size - slant},${h} ${from - slant},${h}`} fill={fill} opacity={opacity} />
   );
@@ -133,5 +133,5 @@ export const cutoutFilter = (plan: EditPlan, frame: number): string | undefined 
   const on = clamp01((state.enter - 0.55) / 0.45) * clamp01(1 - state.leave / 0.45);
   if (on <= 0) return undefined;
   const alpha = (v: number) => Math.round(255 * v * on).toString(16).padStart(2, "0");
-  return `drop-shadow(0 0 9px ${GLOW[state.scene.kind]}${alpha(0.42)}) drop-shadow(0 10px 26px #000000${alpha(0.5)})`;
+  return `drop-shadow(0 0 9px ${glowOf(state.scene.kind, plan.theme)}${alpha(0.42)}) drop-shadow(0 10px 26px #000000${alpha(0.5)})`;
 };

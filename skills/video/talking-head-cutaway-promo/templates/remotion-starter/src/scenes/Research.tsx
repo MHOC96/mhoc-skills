@@ -166,7 +166,7 @@ const Highlighter: React.FC<{ yellow: string }> = ({ yellow }) => (
     <path d="M-10 0 L10 -8 V-28 H-10 Z" fill={yellow} />
     <path d="M-10 -26 H10 L22 -52 H-22 Z" fill="#D5D9E6" />
     <rect x={-22} y={-168} width={44} height={118} rx={9} fill={yellow} />
-    <rect x={5} y={-163} width={13} height={108} fill="#E39A00" stroke="none" />
+    <rect x={5} y={-163} width={13} height={108} fill="var(--accent-dark)" stroke="none" />
     <rect x={-15} y={-150} width={6} height={80} rx={3} fill="#FFF3B0" stroke="none" />
     <rect x={-22} y={-196} width={44} height={46} rx={8} fill={INK} />
   </g>
@@ -196,9 +196,9 @@ export const Research: SceneComponent = ({ scene, frame, theme }) => {
   const t = frame - b0;
 
   const colours = [
-    { band: theme.accent2, bandDark: "#B3108F", text: "#FFFFFF" },
+    { band: theme.accent2, bandDark: "var(--accent2-dark)", text: "#FFFFFF" },
     { band: "#2B2140", bandDark: theme.accent, text: theme.accent },
-    { band: theme.accent, bandDark: "#E39A00", text: INK },
+    { band: theme.accent, bandDark: "var(--accent-dark)", text: INK },
   ];
 
   // Fast flight through the library that brakes and keeps drifting.

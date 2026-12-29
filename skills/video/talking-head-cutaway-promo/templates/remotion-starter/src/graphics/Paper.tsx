@@ -12,8 +12,8 @@ export const TONE = {
   white: "#FFFFFF",
   mist: "#D5D9E6",
   grey: "#A9AFC2",
-  yellowDark: "#E39A00",
-  pinkDark: "#B3108F",
+  yellowDark: "var(--accent-dark)",
+  pinkDark: "var(--accent2-dark)",
 };
 
 /** Beat i, or a fallback when the plan gives fewer beats. */

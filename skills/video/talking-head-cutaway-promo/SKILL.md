@@ -23,7 +23,7 @@ description: >-
 | On screen | The speaker all the time; the room can give way to a scene for 1-5 s | About half footage, half full-screen graphics |
 | Subtitles | Bold, large, animated, driven by `edit_plan.json` | Calm lower third, hidden during graphics |
 | Sound | Voice and effects, no music | Voice, music and sparse effects |
-| Needs from the user | A correction pass on the transcript | Brand assets, music mood, approval of a style proof |
+| Needs from the user | Short answers at the start, a correction pass on the transcript, approval of a sample | Brand assets, music mood, approval of a style proof |
 
 "Add subtitles" or "make the captions pop" means `subtitles-fx`. "Make a promo" or "add graphics" means `cutaway-promo`. If it is still unclear, ask one question: *should your footage stay on screen the whole time?* Do not mix the two caption systems in one video.
 
@@ -53,6 +53,16 @@ Run every command below from `project/` unless it says otherwise. On Windows set
 ## 3. Mode: subtitles-fx
 
 Read [subtitles-fx.md](./references/subtitles-fx.md) first. It has the file formats, styles, look rules, render settings and fixes.
+
+0. **STOP: ask the user before building.** Look at the footage first, then ask in one short message, with your suggestion for each, and skip what they have already said:
+   - **Spoken language, and the letters on screen:** original script, romanized, or mixed (native words in their own script, English in Latin)?
+   - **Brand colours:** main accent and second colour? If they have none, suggest two that stand out in the footage. They go into `theme` in `edit_notes.json`.
+   - **Feel:** aggressive, balanced or calm? And sound effects, yes or no?
+   - **Background scenes:** none, or about 1 per 13 s? Name the moments and what would appear. Mention that cut-outs take 1.5-2 minutes per second of scene without an NVIDIA GPU.
+   - **Transcription:** only on this computer, or is a cloud service allowed? Never upload audio without a yes.
+   - Anything to hide or keep clear, such as a logo or old text in the picture.
+
+   The skill has no brand of its own: the default yellow and pink are placeholders. Never reuse names, colours, wording or scenes from an earlier job or from the example notes.
 
 1. **Inspect the footage.** Size, frame rate, existing cuts, burned-in text, logos, headroom. If it is not 1080x1920 at a constant 30 fps, normalise it with `prepare_media.ps1` (Windows PowerShell or `pwsh`). Put the result at `remotion/public/media/speaker.mp4`.
 2. **Prepare the sound and the face box.**
