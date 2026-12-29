@@ -6,7 +6,15 @@ A categorized collection of reusable Agent Skills, workflows, helper scripts, an
 
 | Category | Skill | Description |
 | :--- | :--- | :--- |
-| `video` | [`talking-head-cutaway-promo`](./skills/video/talking-head-cutaway-promo/SKILL.md) | End-to-end 9:16 vertical promo pipeline (Remotion, full-screen Vox/Apple-keynote cutaways, clean speaker shots, 3-tier dynamic subtitles, FFmpeg audio mastering, visual QA) |
+| `video` | [`talking-head-cutaway-promo`](./skills/video/talking-head-cutaway-promo/SKILL.md) | Edits 9:16 talking-head video with Remotion, in two modes. **`subtitles-fx`**: your footage stays on screen with punchy animated subtitles, camera moves, transitions and sound effects, including Sinhala/Singlish. **`cutaway-promo`**: full-screen graphic cutaways, music and calm subtitles |
+
+### What `talking-head-cutaway-promo` needs
+
+- Python 3.10+, Node.js 18+, a full FFmpeg build on `PATH`, and internet (npm packages, models, and caption fonts during rendering). `scripts/doctor.py` checks all of this and prints the fix for anything missing.
+- A person who speaks the language, to correct the transcript. Speech models make mistakes, above all in less common languages.
+- Time. It runs without a GPU, but cutting out the speaker then takes about a minute or more per second of video.
+
+**Third-party licences:** Remotion is free for individuals and companies of up to 3 people; larger companies need a [paid licence](https://remotion.dev/license). Robust Video Matting is GPL-3.0, is downloaded only when needed, and is not included here. Speech models have their own licences.
 
 ## Repository Structure
 
@@ -37,11 +45,12 @@ npx skills add MHOC96/mhoc-skills --list
 npx skills add MHOC96/mhoc-skills@talking-head-cutaway-promo -g -y
 ```
 
-### Manual Install (Antigravity / Local Agent)
+### Manual Install (Claude Code / Antigravity / Local Agent)
 
-Copy the individual skill directory into either:
-- **Global:** `~/.gemini/skills/<skill-name>/`
-- **Project workspace:** `.agents/skills/<skill-name>/`
+Copy the individual skill directory into one of:
+- **Claude Code:** `~/.claude/skills/<skill-name>/`
+- **Antigravity, global:** `~/.gemini/skills/<skill-name>/`
+- **Antigravity, project workspace:** `.agents/skills/<skill-name>/`
 
 > **Note:** Antigravity's automatic `.agents/skills/*/SKILL.md` scanner traverses 1 level inside `skills/`. Install individual skills into `.agents/skills/<skill-name>/` (or `~/.gemini/skills/<skill-name>/`), or register nested paths explicitly in `skills.json`.
 

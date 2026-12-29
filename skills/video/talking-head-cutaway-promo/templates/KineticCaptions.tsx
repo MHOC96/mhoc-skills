@@ -1,4 +1,5 @@
 import React from "react";
+import { loadFont } from "@remotion/google-fonts/Poppins";
 import {
   AbsoluteFill,
   Easing,
@@ -7,6 +8,9 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+
+/** Rendering waits until the font has arrived. Needs internet. Poppins is SIL OFL 1.1. */
+const poppins = loadFont("normal", { weights: ["800"], subsets: ["latin", "latin-ext"] });
 
 export interface PlannedWord {
   index: number;
@@ -86,7 +90,7 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   phrases,
   activeSceneId,
   isCutawayActive = false,
-  fontFamily = "Poppins, sans-serif",
+  fontFamily = `${poppins.fontFamily}, sans-serif`,
   safeBottom = 315,
   baseColor = "#FAF9F5",
   upcomingColor = "rgba(250, 249, 245, 0.68)",

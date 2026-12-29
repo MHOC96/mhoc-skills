@@ -1,0 +1,7 @@
+node_modules/
+out/
+.remotion/
+
+# Private: your footage, voice and plan
+public/media/
+public/edit_plan.json

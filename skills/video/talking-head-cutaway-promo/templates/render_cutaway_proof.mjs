@@ -1,85 +1,113 @@
 import { bundle } from "@remotion/bundler";
-import { renderStill, selectComposition } from "@remotion/renderer";
+import { getCompositions, renderStill } from "@remotion/renderer";
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-const outDir = path.resolve("..", "work", "cutaway_proof");
-mkdirSync(outDir, { recursive: true });
+/**
+ * Render one still per proof composition and stitch them into proof_sheet.jpg.
+ * Run from your `remotion/` directory:
+ *   node render_cutaway_proof.mjs                      # every composition whose id starts with "Proof"
+ *   node render_cutaway_proof.mjs ProofHook ProofCta:24  # only these, optionally at a given frame
+ *
+ * The frame is, in order: the `:frame` argument, the composition's `proofFrame` default prop,
+ * or a settled frame at 60% of its duration (frame 0 for a <Still>).
+ *
+ * Environment: PROOF_ENTRY (default src/cutawayProofIndex.ts), PROOF_PREFIX (default Proof),
+ * PROOF_OUT (default ../work/cutaway_proof), PROOF_COLS (default 4).
+ */
+const ENTRY = path.resolve(process.env.PROOF_ENTRY ?? path.join("src", "cutawayProofIndex.ts"));
+const PREFIX = process.env.PROOF_PREFIX ?? "Proof";
+const OUT_DIR = path.resolve(process.env.PROOF_OUT ?? path.join("..", "work", "cutaway_proof"));
+const COLS = Math.max(1, Number(process.env.PROOF_COLS ?? 4));
+const TILE = { w: 540, h: 960, gap: 18, pad: 24 };
 
-const jobs = [
-  { id: "ProofTeacherClean", file: "01_teacher_clean.jpg", frame: 2 },
-  { id: "ProofHookCutaway", file: "02_cutaway_hook.jpg", frame: 0 },
-  { id: "ProofSpeedCutaway", file: "03_cutaway_speed.jpg", frame: 0 },
-  { id: "ProofThirtyCutaway", file: "04_cutaway_30.jpg", frame: 0 },
-];
+if (!existsSync(ENTRY)) {
+  console.error(`[cutaway_proof] Entry not found: ${ENTRY}. Create it or set PROOF_ENTRY.`);
+  process.exit(1);
+}
+mkdirSync(OUT_DIR, { recursive: true });
 
-console.log("[cutaway_proof] Bundling src/cutawayProofIndex.ts...");
-const serveUrl = await bundle({
-  entryPoint: path.resolve("src", "cutawayProofIndex.ts"),
-  publicDir: path.resolve("public"),
+console.log(`[cutaway_proof] Bundling ${path.relative(process.cwd(), ENTRY)}...`);
+const serveUrl = await bundle({ entryPoint: ENTRY, publicDir: path.resolve("public") });
+const all = await getCompositions(serveUrl);
+const available = `Available: ${all.map((c) => c.id).join(", ") || "none"}`;
+
+const wanted = process.argv.slice(2).map((arg) => {
+  const [, id, frame] = /^(.*?)(?::(\d+))?$/.exec(arg);
+  return { id, frame: frame === undefined ? undefined : Number(frame) };
 });
-
-for (const job of jobs) {
-  const composition = await selectComposition({ serveUrl, id: job.id });
-  const output = path.join(outDir, job.file);
-  await renderStill({
-    composition,
-    serveUrl,
-    output,
-    frame: job.frame,
-    imageFormat: "jpeg",
-    jpegQuality: 94,
-  });
-  console.log(`[cutaway_proof] Saved ${job.file}`);
+const jobs = (wanted.length > 0 ? wanted : all.filter((c) => c.id.startsWith(PREFIX)).map((c) => ({ id: c.id }))).map(
+  ({ id, frame }) => {
+    const composition = all.find((c) => c.id === id);
+    if (!composition) {
+      console.error(`[cutaway_proof] No composition "${id}". ${available}`);
+      process.exit(1);
+    }
+    const last = composition.durationInFrames - 1;
+    const chosen = frame ?? composition.props?.proofFrame ?? Math.floor(composition.durationInFrames * 0.6);
+    return { composition, frame: Math.min(last, Math.max(0, chosen)) };
+  },
+);
+if (jobs.length === 0) {
+  console.error(`[cutaway_proof] No composition id starts with "${PREFIX}". ${available}`);
+  process.exit(1);
 }
 
+const files = [];
+for (const [i, { composition, frame }] of jobs.entries()) {
+  const output = path.join(OUT_DIR, `${String(i + 1).padStart(2, "0")}_${composition.id}.jpg`);
+  await renderStill({ composition, serveUrl, output, frame, inputProps: composition.props, imageFormat: "jpeg", jpegQuality: 94 });
+  files.push(output);
+  console.log(`[cutaway_proof] Saved ${path.basename(output)} (frame ${frame})`);
+}
+
+const sheetPath = path.join(OUT_DIR, "proof_sheet.jpg");
 const pyScript = `
+import sys
 from PIL import Image
-import os
-
-out_dir = r"${outDir}"
-files = ["01_teacher_clean.jpg", "02_cutaway_hook.jpg", "03_cutaway_speed.jpg", "04_cutaway_30.jpg"]
-imgs = [Image.open(os.path.join(out_dir, f)).convert("RGB") for f in files]
-
-tw, th = 540, 960
-gap = 18
-pad = 24
-sheet_w = pad * 2 + tw * 4 + gap * 3
-sheet_h = pad * 2 + th
-sheet = Image.new("RGB", (sheet_w, sheet_h), (18, 20, 26))
-
-for i, im in enumerate(imgs):
-    resized = im.resize((tw, th), Image.Resampling.LANCZOS)
-    sheet.paste(resized, (pad + i * (tw + gap), pad))
-
-sheet_path = os.path.join(out_dir, "proof_sheet.jpg")
+cols, tw, th, gap, pad = map(int, sys.argv[1:6])
+sheet_path, files = sys.argv[6], sys.argv[7:]
+cols = min(cols, len(files))
+rows = (len(files) + cols - 1) // cols
+sheet = Image.new("RGB", (pad * 2 + cols * tw + (cols - 1) * gap, pad * 2 + rows * th + (rows - 1) * gap), (18, 20, 26))
+for i, f in enumerate(files):
+    im = Image.open(f).convert("RGB")
+    im.thumbnail((tw, th), Image.Resampling.LANCZOS)
+    r, c = divmod(i, cols)
+    sheet.paste(im, (pad + c * (tw + gap) + (tw - im.width) // 2, pad + r * (th + gap) + (th - im.height) // 2))
 sheet.save(sheet_path, "JPEG", quality=93)
-print(f"[cutaway_proof] Saved {sheet_path} ({sheet_w}x{sheet_h})")
 `;
 
-try {
-  execFileSync("python", ["-c", pyScript], { stdio: "inherit" });
-} catch {
-  // Fallback to ffmpeg hstack if Python Pillow is unavailable
-  const inputs = jobs.flatMap((j) => ["-i", path.join(outDir, j.file)]);
-  const sheetPath = path.join(outDir, "proof_sheet.jpg");
+const stitchWithPillow = () => {
+  for (const python of [process.env.PYTHON, "python", "python3"].filter(Boolean)) {
+    try {
+      const { w, h, gap, pad } = TILE;
+      execFileSync(python, ["-c", pyScript, ...[COLS, w, h, gap, pad].map(String), sheetPath, ...files], { stdio: "ignore" });
+      return true;
+    } catch {
+      // Try the next interpreter, then FFmpeg.
+    }
+  }
+  return false;
+};
+
+const stitchWithFfmpeg = () => {
+  const { w, h, gap } = TILE;
+  const fit = files.map(
+    (_, i) => `[${i}:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1[v${i}]`,
+  );
+  const labels = files.map((_, i) => `[v${i}]`).join("");
+  const layout = files.map((_, i) => `${(i % COLS) * (w + gap)}_${Math.floor(i / COLS) * (h + gap)}`).join("|");
+  const stack = files.length === 1 ? `${labels}null[out]` : `${labels}xstack=inputs=${files.length}:layout=${layout}:fill=0x12141a[out]`;
   execFileSync(
     "ffmpeg",
-    [
-      "-y",
-      ...inputs,
-      "-filter_complex",
-      "[0:v]scale=540:960[v0];[1:v]scale=540:960[v1];[2:v]scale=540:960[v2];[3:v]scale=540:960[v3];[v0][v1][v2][v3]hstack=inputs=4[out]",
-      "-map",
-      "[out]",
-      "-q:v",
-      "2",
-      sheetPath,
-    ],
+    ["-y", "-loglevel", "error", ...files.flatMap((f) => ["-i", f]), "-filter_complex", [...fit, stack].join(";"), "-map", "[out]", "-frames:v", "1", "-q:v", "2", sheetPath],
     { stdio: "inherit" },
   );
-  console.log(`[cutaway_proof] Saved ${sheetPath} via ffmpeg`);
-}
+};
 
-console.log("[cutaway_proof] Done!");
+if (!stitchWithPillow()) {
+  stitchWithFfmpeg();
+}
+console.log(`[cutaway_proof] Saved ${sheetPath}`);

@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
-"""Transcribe speech with Whisper (word timestamps) and build tightened cuts.
+"""Transcribe speech in any language, compare several models, and build tightened cuts.
 
 Outputs:
-  - work/transcript.json : full text, segments, and flat word-level timestamps
+  - work/transcript.json : full text, segments, and flat word-level timestamps (first model)
+  - work/transcript_compare.txt : (two or more --model) where the models disagree
+  - --review FILE        : easy text file for a person to correct; time it with align_words.py
   - work/cuts.json       : (--build-cuts) trimmed silence cut list + retimed words
+
+--model accepts a Whisper size (small, medium, large-v3), a Hugging Face id, a CTranslate2 folder, a
+fine-tuned Transformers Whisper folder (converted once, next to --out), or a CTC model folder/id such as
+wav2vec2. Repeat it to compare models:
+  python transcribe.py --audio work/voice.wav --language si --model <large> --model <small> --model <ctc> \\
+      --review transcript_review.txt
+Then, after the person has corrected the EDIT lines:
+  python align_words.py --audio work/voice.wav --text transcript_review.txt --model <ctc> --status approved
+  python transcribe.py --cuts-only --out work/words.json --audio work/voice.wav
 """
 
 from __future__ import annotations
@@ -17,6 +28,8 @@ import sys
 import wave
 from pathlib import Path
 from typing import Any
+
+os.environ.setdefault("KMP_BLOCKTIME", "0")  # let other programs use the CPU between steps
 
 DEFAULT_PROMPT = ""  # Pass brand/domain terms via --initial-prompt
 DEFAULT_AUDIO = Path("work/voice_clean.wav")
@@ -118,7 +131,7 @@ def select_model_and_device(
 
 
 def _clean_word_entry(raw_word: dict[str, Any], max_duration: float) -> dict[str, Any] | None:
-    text = str(raw_word.get("word", "")).strip()
+    text = str(raw_word.get("word", "")).replace("\ufffd", "").strip()  # half-decoded letters
     if not text:
         return None
     start = max(0.0, min(max_duration, float(raw_word.get("start", 0.0))))
@@ -137,7 +150,7 @@ def run_whisper_transcription(
     output_path: Path,
     requested_model: str,
     requested_device: str,
-    language: str,
+    language: str | None,
     initial_prompt: str,
     force_cuda: bool,
 ) -> dict[str, Any]:
@@ -253,6 +266,297 @@ def run_whisper_transcription(
         flush=True,
     )
     return payload
+
+
+def split_points(audio: Any, sr: int, lo: float = 2.5, hi: float = 12.0) -> list[float]:
+    """Chunk borders at the quietest 150 ms found between lo and hi seconds after the last border."""
+    import numpy as np
+
+    hop = sr // 100
+    rms = np.array([np.sqrt(np.mean(audio[i:i + hop] ** 2) + 1e-10) for i in range(0, max(1, len(audio) - hop), hop)])
+    level = np.convolve(20 * np.log10(rms), np.ones(15) / 15, "same")
+    borders = [0.0]
+    total = len(audio) / sr
+    while total - borders[-1] > hi:
+        a, b = int((borders[-1] + lo) * 100), int((borders[-1] + hi) * 100)
+        borders.append((a + int((level[a:b] - np.linspace(0, 3, b - a)).argmin())) / 100)  # prefers longer chunks
+    return borders + [total]
+
+
+def model_kind(model: str) -> str:
+    """ct2 = CTranslate2 folder or name, hf = Transformers Whisper folder, ctc = CTC model."""
+    path = Path(model)
+    if (path / "model.bin").exists() and not (path / "pytorch_model.bin").exists():
+        return "ct2"
+    config = path / "config.json"
+    if config.exists():
+        info = json.loads(config.read_text(encoding="utf-8"))
+        return "ctc" if any("CTC" in a for a in info.get("architectures") or []) else "hf"
+    if "/" in model and not path.exists():
+        from transformers import AutoConfig
+
+        try:
+            arch = AutoConfig.from_pretrained(model).architectures or []
+        except Exception:  # CTranslate2 repositories have no Transformers model type
+            return "ct2"
+        return "ctc" if any("CTC" in a for a in arch) else "hf"
+    if path.exists():
+        raise ValueError(f"{model} is a folder without a config.json; it is not a speech model.")
+    return "ct2"
+
+
+def convert_model(model: str, work: Path) -> Path:
+    """Fine-tuned Transformers Whisper -> CTranslate2 int8, with the tokenizer and mel settings beside it."""
+    out = work / ("ct2-" + "".join(c if c.isalnum() else "-" for c in Path(model).name))
+    if (out / "model.bin").exists() and (out / "tokenizer.json").exists() and (out / "preprocessor_config.json").exists():
+        return out
+    print(f"[transcribe] Converting {model} to {out} (once)", flush=True)
+    from ctranslate2.converters import TransformersConverter
+    from transformers import WhisperFeatureExtractor, WhisperTokenizerFast
+
+    TransformersConverter(model, low_cpu_mem_usage=True).convert(str(out), quantization="int8", force=True)
+    # Without these two files faster-whisper silently uses the wrong tokenizer and 80 mel bins.
+    WhisperTokenizerFast.from_pretrained(model).backend_tokenizer.save(str(out / "tokenizer.json"))
+    WhisperFeatureExtractor.from_pretrained(model).save_pretrained(str(out))
+    return out
+
+
+def _finish(audio_path: Path, duration: float, model: str, device: str, language: str, prompt: str,
+            segs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Same output shape as the openai-whisper backend."""
+    segments, flat = [], []
+    for seg in segs:
+        words = [w for w in (_clean_word_entry(r, duration) for r in seg["words"]) if w]
+        for w in words:
+            if flat and w["start"] < flat[-1]["start"]:
+                w["start"] = flat[-1]["start"]
+                w["end"] = max(w["end"], w["start"])
+            flat.append(w)
+        if words:
+            segments.append({"id": len(segments), "start": words[0]["start"], "end": words[-1]["end"],
+                             "text": " ".join(w["word"] for w in words), "words": words})
+    return {"model": model, "device": device, "fp16": False, "language": language, "audioPath": str(audio_path),
+            "duration": round(duration, 4), "initialPrompt": prompt, "text": " ".join(w["word"] for w in flat),
+            "segments": segments, "words": flat}
+
+
+def run_faster_whisper(audio_path: Path, model: str, device: str, language: str | None, prompt: str,
+                       chunk: float, beam: int, threads: int, work: Path) -> dict[str, Any]:
+    """Short chunks split at pauses. Fine-tuned models usually lose words on 30 s of audio."""
+    import numpy as np
+    from align_words import SR, load_audio
+    from faster_whisper import WhisperModel
+
+    if model_kind(model) == "hf":
+        folder = str(convert_model(model, work))
+        tuned = True
+    else:
+        folder, tuned = model, Path(model).exists()
+    if device == "auto":
+        import ctranslate2
+
+        device = "cuda" if ctranslate2.get_cuda_device_count() else "cpu"
+    whisper_model = WhisperModel(folder, device=device, compute_type="int8" if device == "cpu" else "int8_float16",
+                                 cpu_threads=threads)
+    audio = load_audio(audio_path)
+    duration = len(audio) / SR
+    if language is None:
+        info = whisper_model.detect_language(audio[: 30 * SR])
+        language = info[0]
+        print(f"[transcribe] No --language given. Detected '{language}' ({info[1]:.0%}). "
+              "If this is wrong, pass --language.", flush=True)
+    borders = split_points(audio, SR, hi=chunk)
+    segs = []
+    for a, b in zip(borders, borders[1:]):
+        x = np.concatenate([np.zeros(SR // 5, "float32"), audio[int(a * SR):int(b * SR)], np.zeros(SR // 2, "float32")])
+        # Many scripts need several byte tokens per letter. no_repeat_ngram_size would corrupt such letters, and
+        # the usual compression and probability checks would reject good text and decode it again and again.
+        got, _ = whisper_model.transcribe(
+            x, language=language, initial_prompt=prompt or None, beam_size=beam, word_timestamps=True,
+            vad_filter=False, condition_on_previous_text=False, temperature=0.0,
+            compression_ratio_threshold=None, log_prob_threshold=None, no_speech_threshold=None,
+            without_timestamps=tuned, max_new_tokens=min(440, int(30 + 40 * (b - a))))
+        words = [{"word": w.word, "start": w.start + a - 0.2, "end": min(b, w.end + a - 0.2), "probability": w.probability}
+                 for s in got for w in s.words or []]
+        # Text invented after the speech has ended is squeezed into the silence behind the chunk.
+        words = [w for w in words if w["start"] < b - 0.02 and w["end"] - w["start"] > 0.03]
+        # A model that does not know when to stop repeats one word many times.
+        words = [w for i, w in enumerate(words)
+                 if i < 3 or len({v["word"].strip() for v in words[i - 3:i + 1]}) > 1]
+        segs.append({"words": words})
+        print(f"[transcribe] {a:6.2f}-{b:6.2f}  " + "".join(w["word"] for w in words).strip(), flush=True)
+    return _finish(audio_path, duration, model, device, language, prompt, segs)
+
+
+def run_ctc(audio_path: Path, model: str, language: str | None, threads: int, work: Path) -> dict[str, Any]:
+    """Greedy text from a CTC model. It writes what it hears, so it is a good independent opinion."""
+    import numpy as np
+    from align_words import FRAME, SR, emissions, load_audio, read_vocab
+
+    audio = load_audio(audio_path)
+    vocab = {i: c for c, i in read_vocab(model).items()}
+    logp, blank = emissions(audio, model, threads)
+    np.save(work / "ctc_logp.npy", logp)  # reuse with: align_words.py --emissions
+    words: list[dict[str, Any]] = []
+    cur, probs, first, last, prev = "", [], 0, 0, -1
+    for t, i in enumerate([int(k) for k in logp.argmax(1)] + [-2]):
+        c = vocab.get(i, "|")
+        if i != prev and i != blank:
+            if c == "|" or c.isspace():
+                if cur:
+                    words.append({"word": cur, "start": first * FRAME, "end": (last + 1) * FRAME,
+                                  "probability": float(np.mean(probs))})
+                cur, probs = "", []
+            elif len(c) == 1:
+                first = first if cur else t
+                cur, last = cur + c, t
+                probs.append(float(np.exp(logp[t, i])))
+        prev = i
+    segs: list[dict[str, Any]] = [{"words": []}]
+    for w in words:
+        if segs[-1]["words"] and w["start"] - segs[-1]["words"][-1]["end"] > 0.3:
+            segs.append({"words": []})
+        segs[-1]["words"].append(w)
+    return _finish(audio_path, len(audio) / SR, model, "cpu", language or "", "", segs)
+
+
+def heard_as(words: list[dict[str, Any]], other: list[dict[str, Any]]) -> list[tuple[float, str]]:
+    """For each word: how much of its sound the other model also has (0..1), and the other model's words there.
+
+    Works on letters, not words, because models put the spaces in different places."""
+    from difflib import SequenceMatcher
+
+    from align_words import sound_key, similarity
+
+    def join(ws: list[dict[str, Any]]) -> tuple[str, list[int]]:
+        keys = [sound_key(w["word"]) for w in ws]
+        return "".join(keys), [i for i, k in enumerate(keys) for _ in k]
+
+    a, own_a = join(words)
+    b, own_b = join(other)
+    hit: list[list[int]] = [[] for _ in words]
+    for m in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for k in range(m.size if m.size > 1 else 0):
+            hit[own_a[m.a + k]].append(m.b + k)
+    out = []
+    for w, h in zip(words, hit):
+        n = max(1, len(sound_key(w["word"])))
+        alt = list(dict.fromkeys(own_b[k] for k in h))
+        mid = (w["start"] + w["end"]) / 2
+        if not alt:
+            alt = [i for i, o in enumerate(other) if o["start"] <= mid <= o["end"]]
+        text = " ".join(other[i]["word"] for i in alt)
+        consonants = [sound_key(x).translate(str.maketrans("", "", "aeiouvy")) for x in (w["word"], text)]
+        out.append((max(len(h) / n, similarity(*consonants)), text))
+    return out
+
+
+def compare(results: list[dict[str, Any]], report: Path) -> None:
+    """Mark every word of the first result with what the other models heard there."""
+    base = results[0]
+    lines = ["Words where the models disagree (?? = at least half of the other models). First column: "
+             + str(base["model"]), ""]
+    for seg in base["segments"]:
+        for w in seg["words"]:
+            w["others"], w["agree"] = [], []
+        for other in results[1:]:
+            near = [w for w in other["words"] if seg["start"] - 0.25 < (w["start"] + w["end"]) / 2 < seg["end"] + 0.25]
+            for w, (score, alt) in zip(seg["words"], heard_as(seg["words"], near)):
+                w["others"].append(alt)
+                w["agree"].append(round(score, 2))
+        for w in seg["words"]:
+            bad = [s for s in w["agree"] if s < 0.6]
+            w["doubtful"] = len(bad) * 2 >= max(1, len(w["agree"]))
+            if bad:
+                lines.append(f"{w['start']:7.2f}  {'??' if w['doubtful'] else '  '} {w['word']:<24} "
+                             + " | ".join(a or "(nothing)" for a in w["others"]))
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
+    total = sum(len(s["words"]) for s in base["segments"])
+    doubt = sum(w["doubtful"] for s in base["segments"] for w in s["words"])
+    print(f"[transcribe] {doubt} of {total} words are doubtful -> {report}", flush=True)
+
+
+REVIEW_INTRO = """
+HOW TO CHECK THIS TEXT
+1. Only change the EDIT lines. Write the words exactly as they were spoken.
+2. [??word??] means the word is uncertain. Correct it and remove the [?? and ??].
+3. MAYBE shows what other speech models heard. You can ignore it.
+4. To drop a line from the subtitles, delete its EDIT text.
+5. Put stars around a word to make it big: *word*. Two stars for the biggest: **word**.
+6. Save with Ctrl+S.
+"""
+
+
+def make_review(result: dict[str, Any], path: Path, max_words: int, force: bool) -> None:
+    """Short spoken phrases, one block each, for align_words.py to read back."""
+    from align_words import Line, is_sinhala, romanize, write_review
+
+    if path.exists() and not force:
+        print(f"[transcribe] {path} exists and may hold corrections; not replaced (use --force-review).", flush=True)
+        return
+    groups: list[list[dict[str, Any]]] = []
+    for w in result["words"]:
+        g = groups[-1] if groups else None
+        if g is None or len(g) >= max_words or w["start"] - g[-1]["end"] > 0.3 or g[-1]["word"][-1] in ".?!,;:":
+            groups.append([])
+        groups[-1].append(w)
+    lines = []
+    for n, g in enumerate(groups, 1):
+        text = " ".join(f"[??{romanize(w['word'])}??]" if w.get("doubtful") else romanize(w["word"]) for w in g)
+        source = " ".join(w["word"] for w in g)
+        maybe = [f"{romanize(w['word'])} = " + " / ".join(dict.fromkeys(f"{romanize(a)} ({a})" if is_sinhala(a) else a
+                 for a in w["others"] if a)) for w in g if w.get("doubtful") and any(w["others"])]
+        lines.append(Line(n, text, source if is_sinhala(source) else "", g[0]["start"], g[-1]["end"], maybe))
+    write_review(path, lines, REVIEW_INTRO, force=force)
+    print(f"[transcribe] Review file: {path} ({len(lines)} lines)", flush=True)
+
+
+def transcribe_all(args: argparse.Namespace) -> dict[str, Any]:
+    if not args.audio.exists():
+        raise FileNotFoundError(f"Audio file not found: {args.audio}")
+    work = args.out.parent
+    work.mkdir(parents=True, exist_ok=True)
+    models = [m for part in args.model or ["medium"] for m in part.split(",") if m]
+    language = None if args.language in (None, "", "auto") else args.language
+    results = []
+    for m in models:
+        backend = args.backend
+        if backend == "auto":
+            try:
+                import faster_whisper  # noqa: F401
+
+                backend = "faster-whisper"
+            except ImportError:
+                backend = "openai"
+        if backend != "openai" and m != "auto" and model_kind(m) == "ctc":
+            r = run_ctc(args.audio, m, language, args.threads, work)
+        elif backend == "faster-whisper":
+            r = run_faster_whisper(args.audio, "medium" if m == "auto" else m, args.device, language,
+                                   args.initial_prompt, args.chunk, args.beam, args.threads, work)
+        else:
+            if language is None:
+                print("[transcribe] No --language given; Whisper will detect it. Check the result.", flush=True)
+            r = run_whisper_transcription(args.audio, args.out, m, args.device, language, args.initial_prompt,
+                                          args.force_cuda)
+        results.append(r)
+        language = language or r["language"] or None  # every model must use the same language
+        if len(models) > 1:
+            name = "".join(c if c.isalnum() else "-" for c in Path(m).name)
+            (work / f"transcript_{name}.json").write_text(json.dumps(r, indent=2, ensure_ascii=False), encoding="utf-8")
+    if len(results) > 1:
+        compare(results, work / "transcript_compare.txt")
+    args.out.write_text(json.dumps(results[0], indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"[transcribe] Saved {args.out} | language={results[0]['language']} | words={len(results[0]['words'])}", flush=True)
+    return results[0]
+
+
+def load_transcript(path: Path) -> dict[str, Any]:
+    """transcript.json, or the words.json that align_words.py writes."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for w in data.get("words") or []:
+        w.setdefault("word", w.get("text", ""))
+        w.setdefault("probability", w.get("confidence", 1.0))
+    return data
 
 
 def _load_silences(silences_path: Path, total_duration: float) -> list[tuple[float, float]]:
@@ -551,7 +855,7 @@ def build_cuts(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Transcribe voice_clean.wav with Whisper and optionally build cuts.json."
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--audio", type=Path, default=DEFAULT_AUDIO, help="Input clean voice WAV.")
     parser.add_argument(
@@ -563,8 +867,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cuts-out", type=Path, default=DEFAULT_CUTS, help="Output cuts.json path.")
     parser.add_argument(
         "--model",
-        default="medium",
-        help="Whisper model (auto, small, medium, large-v3, etc.). Default: medium.",
+        action="append",
+        help="Whisper size, Hugging Face id, or local folder (Whisper or CTC). Repeat to compare models; "
+        "the first one is the main result. Default: medium.",
     )
     parser.add_argument(
         "--device",
@@ -572,7 +877,16 @@ def parse_args() -> argparse.Namespace:
         default="auto",
         help="Execution device. Default: auto.",
     )
-    parser.add_argument("--language", default="en", help="Language code. Default: en.")
+    parser.add_argument("--language", default=None,
+                        help="Spoken language code, such as si, en or ta. If omitted it is detected and printed.")
+    parser.add_argument("--backend", choices=("auto", "faster-whisper", "openai"), default="auto",
+                        help="auto uses faster-whisper when it is installed.")
+    parser.add_argument("--chunk", type=float, default=12.0, help="Longest piece decoded at once, in seconds.")
+    parser.add_argument("--beam", type=int, default=5)
+    parser.add_argument("--threads", type=int, default=3)
+    parser.add_argument("--review", type=Path, help="Write a text file for a person to correct.")
+    parser.add_argument("--force-review", action="store_true", help="Replace an existing --review file and any corrections in it.")
+    parser.add_argument("--review-words", type=int, default=7, help="Most words in one review line.")
     parser.add_argument("--initial-prompt", default=DEFAULT_PROMPT, help="Whisper initial prompt.")
     parser.add_argument(
         "--force-cuda",
@@ -605,13 +919,16 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = parse_args()
 
     if args.cuts_only:
         if not args.out.exists():
             print(f"[cuts] Error: transcript not found at {args.out}", file=sys.stderr)
             return 1
-        transcript = json.loads(args.out.read_text(encoding="utf-8"))
+        transcript = load_transcript(args.out)
         build_cuts(
             transcript=transcript,
             silences_path=args.silences,
@@ -628,18 +945,12 @@ def main() -> int:
 
     need_transcribe = args.force or not args.build_cuts or not args.out.exists()
     if need_transcribe:
-        transcript = run_whisper_transcription(
-            audio_path=args.audio,
-            output_path=args.out,
-            requested_model=args.model,
-            requested_device=args.device,
-            language=args.language,
-            initial_prompt=args.initial_prompt,
-            force_cuda=args.force_cuda,
-        )
+        transcript = transcribe_all(args)
+        if args.review:
+            make_review(transcript, args.review, args.review_words, args.force_review)
     else:
         print(f"[transcribe] Reusing existing {args.out} (pass --force to re-run).", flush=True)
-        transcript = json.loads(args.out.read_text(encoding="utf-8"))
+        transcript = load_transcript(args.out)
 
     if args.build_cuts:
         build_cuts(

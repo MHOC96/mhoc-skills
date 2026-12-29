@@ -1,6 +1,8 @@
-# Motion, Visual System & 3-Tier Captions
+# Cutaway Promo: Motion, Visual System & 3-Tier Captions
 
-Detailed visual, animation, camera, and subtitle specifications for `talking-head-cutaway-promo` (`1080x1920 @ 30fps`).
+Visual, animation, camera and subtitle specifications for the **`cutaway-promo` mode** (`1080x1920 @ 30fps`).
+
+> For animated subtitles on footage that stays on screen, use [subtitles-fx.md](./subtitles-fx.md). Its captions, camera and transitions are a separate system: do not combine `KineticCaptions` with `PunchCaptions`, or `TransitionFx` with the starter's `TransitionLayer`.
 
 ---
 
@@ -98,14 +100,17 @@ Always keep at least `150px` of bottom buffer (more when convenient) so rounded 
   - Light scenes: `brightness(1.02 + tailLift) contrast(1.06) saturate(1.05)`
   - Dark scenes: `brightness(1.07 + tailLift * 0.5) contrast(1.05) saturate(1.06)`
   - Optional gentle auto-exposure tail lift (`0 -> +0.03` across the final ~20s if shadows deepen).
-- **Matte playback:** Prefer `<OffthreadVideo transparent muted />` with VP9 `yuva420p` WebM (`speaker_alpha.webm`); retain a dual RGB + grayscale mask canvas composite mode as fallback if needed.
+- **Matte playback:** Play the VP9 alpha WebM (`speaker_alpha.webm`) with `<Video muted />` from `@remotion/media`. In Remotion 4.0.552, `<OffthreadVideo transparent>` darkens half-transparent dark pixels such as hair. `matte_rvm.py --dual` writes separate RGB and mask videos as a fallback.
 - **Minimal transition dip (`TransitionFx.tsx`):** On dark/light hard cuts (`dip_dark`, `dip_light`), interpolate opacity over `rel ∈ [-1, 2]` (`4`-frame window) peaking at `0.08` on `rel = 0` (`2` visible non-zero frames: `rel = 0` at `0.08`, `rel = 1` at `0.04`).
 
 ---
 
 ## 6. 3-Tier Dynamic Subtitles (`KineticCaptions.tsx`)
 
-Drive [KineticCaptions.tsx](../templates/KineticCaptions.tsx) from a curated `caption_plan.json` (`1-3` word phrases, `<= ~15%` highlighted gold spans, unmodified Whisper word timestamps).
+Drive [KineticCaptions.tsx](../templates/KineticCaptions.tsx) from a curated `caption_plan.json` (`1-3` word phrases, `<= ~15%` highlighted gold spans, unmodified word timestamps). Write it by hand as `PlannedPhrase[]`, the type exported by the component; no script generates it.
+
+- **Font:** the component loads Poppins 800 (Latin letters) from Google Fonts. For another font or script, load it yourself with `@remotion/google-fonts` and pass it as `fontFamily`.
+- **Calm by design:** phrases have no exit animation, and words that are not spoken yet show dimmed. If the user wants punchy captions, choose `subtitles-fx` instead of tuning this component.
 
 - **Auto-suppression:** Return `null` whenever `isCutawayActive` or `activeSceneId === "outro"`.
 - **Frame-0 hook:** Render phrase 0 immediately at `t = 0.00` with `settleProgress = 1` (zero blank frame).

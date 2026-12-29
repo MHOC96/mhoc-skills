@@ -1,0 +1,63 @@
+{
+  "comment": "Example: the notes of a finished 80 s talking-head video. Frames, boxes and word ids belong to that video; copy the structure, not the values. The third hidden region is a thin bar in a corner. Cuts with transition none are small jump cuts.",
+  "video": {"src": "media/speaker.mp4", "width": 1080, "height": 1920, "fps": 30, "durationInFrames": 2398, "freezeUntil": 9},
+  "theme": {"base": "#FFFFFF", "accent": "#FFD60A", "accent2": "#FF2BD6"},
+  "safe": {"top": 200, "bottom": 380, "left": 70, "right": 120},
+  "face_box": {"x": 185, "y": 140, "w": 678, "h": 765},
+  "avoid": [{"x": 442, "y": 1110, "w": 204, "h": 82}],
+  "cuts": [
+    {"frame": 177, "transition": "whip", "direction": "left"},
+    337,
+    {"frame": 543, "transition": "zoomblur"},
+    693,
+    876,
+    957,
+    {"frame": 1137, "transition": "none"},
+    1343,
+    1551,
+    1768,
+    {"frame": 1869, "transition": "none"},
+    1946,
+    2164,
+    {"frame": 2299, "transition": "none"},
+    {"frame": 2321, "transition": "none"}
+  ],
+  "hidden_regions": [
+    {"startFrame": 1663, "endFrame": 1768, "hideBelowY": 1745},
+    {"startFrame": 1881, "endFrame": 1946, "hideBelowY": 1590},
+    {"startFrame": 1551, "endFrame": 1768, "x": 1070, "y": 0, "w": 10, "h": 285}
+  ],
+  "words": {
+    "25": {"emphasis": 2},
+    "95": {"emphasis": 2},
+    "99": {"emphasis": 2, "style": "sweep"},
+    "100": {"emphasis": 2},
+    "102": {"emphasis": 1},
+    "103": {"emphasis": 1},
+    "105": {"emphasis": 2, "style": "sweep"},
+    "106": {"emphasis": 2},
+    "131": {"endFrame": 1551},
+    "159": {"endFrame": 1869}
+  },
+  "behind": [
+    {"word": 60, "endFrame": 799},
+    {"word": 185, "endFrame": 2162},
+    {"word": 208, "endFrame": 2398}
+  ],
+  "safe_bottom": [{"startFrame": 1869, "endFrame": 1946, "bottom": 320, "anchor": "lower"}],
+  "scenes": [
+    {"kind": "fire", "startFrame": 126, "endFrame": 177, "beats": [6, 8]},
+    {"kind": "heatice", "startFrame": 725, "endFrame": 804, "beats": [56, 60]},
+    {"kind": "water", "startFrame": 1065, "endFrame": 1107, "beats": [87, 89]},
+    {"kind": "research", "startFrame": 1149, "endFrame": 1236, "beats": [95, 99], "labels": ["Journal"]},
+    {"kind": "battery", "startFrame": 1640, "endFrame": 1706, "beats": [140, 143]},
+    {"kind": "habits", "startFrame": 1950, "endFrame": 2090, "beats": [166, 169, 172, 176]}
+  ],
+  "glass_sweat": [{"startFrame": 47, "endFrame": 104}],
+  "graphics": [
+    {"kind": "scale", "word": 113, "beats": [113, 116], "endFrame": 1440},
+    {"kind": "scale", "word": 128, "beats": [113, 116, 130], "endFrame": 1564}
+  ],
+  "settings": {"origin_y": 50},
+  "disable": []
+}
