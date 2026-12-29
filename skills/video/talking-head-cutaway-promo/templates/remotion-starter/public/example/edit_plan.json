@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "video": {"src": "example/speaker.mp4", "width": 1080, "height": 1920, "fps": 30, "durationInFrames": 90},
+  "theme": {"base": "#FFFFFF", "accent": "#FFD60A", "accent2": "#FF2BD6"},
+  "safe": {"top": 200, "bottom": 380, "left": 70, "right": 120},
+  "faceBox": {"x": 300, "y": 300, "w": 480, "h": 600},
+  "avoid": [],
+  "phrases": [
+    {"id": "p001", "startFrame": 6, "endFrame": 22, "style": "pop", "anchor": "chest", "words": [{"text": "this", "startFrame": 6, "endFrame": 12, "emphasis": 0}, {"text": "is", "startFrame": 12, "endFrame": 15, "emphasis": 0}, {"text": "your", "startFrame": 15, "endFrame": 21, "emphasis": 0}]},
+    {"id": "p002", "startFrame": 22, "endFrame": 48, "style": "slam", "anchor": "chest", "words": [{"text": "caption", "startFrame": 24, "endFrame": 39, "emphasis": 2}]},
+    {"id": "p003", "startFrame": 48, "endFrame": 63, "style": "pop", "anchor": "chest", "words": [{"text": "make", "startFrame": 48, "endFrame": 54, "emphasis": 0}, {"text": "it", "startFrame": 54, "endFrame": 57, "emphasis": 0}]},
+    {"id": "p004", "startFrame": 63, "endFrame": 90, "style": "sweep", "anchor": "chest", "words": [{"text": "pop", "startFrame": 63, "endFrame": 78, "emphasis": 2}]}
+  ],
+  "camera": [
+    {"startFrame": 24, "endFrame": 64, "type": "punch", "fromScale": 1.0, "toScale": 1.09, "originX": 50.0, "originY": 31.25},
+    {"startFrame": 64, "endFrame": 80, "type": "push", "fromScale": 1.09, "toScale": 1.0, "originX": 50.0, "originY": 31.25}
+  ],
+  "impacts": [
+    {"frame": 24, "strength": 0.8}
+  ],
+  "transitions": [],
+  "sfx": [
+    {"frame": 24, "file": "sfx/hit_punch.wav", "gainDb": -10.1},
+    {"frame": 63, "file": "sfx/swipe.wav", "gainDb": -15.7}
+  ],
+  "mattes": []
+}

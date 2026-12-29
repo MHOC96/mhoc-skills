@@ -1,0 +1,246 @@
+{
+  "accessed": "2026-12-29",
+  "note": "All third-party sounds are CC0 1.0: commercial use allowed, no attribution required. Generated sounds were made for this starter.",
+  "items": [
+    {
+      "file": "sfx/whoosh_fast.wav",
+      "origin": "recorded+generated",
+      "generatedPart": "made with numpy (noise, sine sweeps and envelopes)",
+      "sources": [
+        {
+          "title": "SWSH_Badminton Racquet_Recording_01",
+          "author": "JW_Audio",
+          "file": "https://remotion.media/whip.wav",
+          "licencePage": "https://www.remotion.dev/docs/sfx/whip",
+          "original": "https://freesound.org/s/838766/",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "8713e68578c7f579bdfc24ff77fd3e3eefc1a9b5d1232a63c10800b81d0ead5f"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 300.0,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/whoosh_soft.wav",
+      "origin": "generated",
+      "generatedPart": "made with numpy (noise, sine sweeps and envelopes)",
+      "sources": [],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 600.0,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/whoosh_heavy.wav",
+      "origin": "recorded+generated",
+      "generatedPart": "made with numpy (noise, sine sweeps and envelopes)",
+      "sources": [
+        {
+          "title": "Woosh",
+          "author": "1bob",
+          "file": "https://remotion.media/whoosh.wav",
+          "licencePage": "https://www.remotion.dev/docs/sfx/whoosh",
+          "original": "https://freesound.org/s/831936/",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "d98f010fa5f03fd3f4f77418f8ba6a962d36e63357265772771c4ac69c1a63a7"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 800.0,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/swipe.wav",
+      "origin": "cc0",
+      "generatedPart": null,
+      "sources": [
+        {
+          "title": "Draw Knife 1",
+          "author": "Kenney",
+          "file": "https://remotion.media/page-turn.wav",
+          "licencePage": "https://www.remotion.dev/docs/sfx/page-turn",
+          "original": "https://kenney.nl",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "72762a9dafd5f9dd4bdf365f373519a35a8786ae975de4e2bc339fcdcf6b5f6d"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 295.1,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/pop_tight.wav",
+      "origin": "generated",
+      "generatedPart": "made with numpy (noise, sine sweeps and envelopes)",
+      "sources": [],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 131.1,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/pop_soft.wav",
+      "origin": "cc0",
+      "generatedPart": null,
+      "sources": [
+        {
+          "title": "placement-c.ogg",
+          "author": "Kenney",
+          "file": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/sounds/placement-c.ogg",
+          "licencePage": "https://github.com/KenneyNL/Starter-Kit-City-Builder#license",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "afff7bb2fdb634c91acb90b6848e752de7eccaaecb3e5dfc5720980ac8608c52"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 74.5,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/click.wav",
+      "origin": "cc0",
+      "generatedPart": null,
+      "sources": [
+        {
+          "title": "Mouse Click Sound",
+          "author": "Pixeliota",
+          "file": "https://remotion.media/mouse-click.wav",
+          "licencePage": "https://www.remotion.dev/docs/sfx/mouse-click",
+          "original": "https://freesound.org/s/678248/",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "887a9259203cafa24ad90274029d574ba29438bcdc87e6f384e4472f85736348"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 61.5,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/tick.wav",
+      "origin": "cc0",
+      "generatedPart": null,
+      "sources": [
+        {
+          "title": "UI Audio - Switch 35",
+          "author": "Kenney",
+          "file": "https://remotion.media/switch.wav",
+          "licencePage": "https://www.remotion.dev/docs/sfx/ui-switch",
+          "original": "https://kenney.nl",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "0d07c6daac595425c820d92966bbc35cbd6590f4bde8a59199743b9bf45da77e"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 81.9,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/sub_drop.wav",
+      "origin": "generated",
+      "generatedPart": "made with numpy (noise, sine sweeps and envelopes)",
+      "sources": [],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 777.3,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/impact.wav",
+      "origin": "cc0",
+      "generatedPart": null,
+      "sources": [
+        {
+          "title": "impact.ogg",
+          "author": "Kenney",
+          "file": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/audio/impact.ogg",
+          "licencePage": "https://github.com/KenneyNL/Starter-Kit-Racing#license",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "964c5fcfb91e7710e2af25c2243c8b7160756b223b0984bacc9eb25bfeea057b"
+        },
+        {
+          "title": "break.ogg",
+          "author": "Kenney",
+          "file": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-3D-Platformer/main/sounds/break.ogg",
+          "licencePage": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer#license",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "51157b7441fca84fea95d4e93d6a9a3b91efa870b602e5c56a76e3ab639686a7"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 632.5,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/hit_punch.wav",
+      "origin": "cc0",
+      "generatedPart": null,
+      "sources": [
+        {
+          "title": "removal-a.ogg",
+          "author": "Kenney",
+          "file": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/sounds/removal-a.ogg",
+          "licencePage": "https://github.com/KenneyNL/Starter-Kit-City-Builder#license",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "76301d3fccd52dca0344c63e4b56995eead7e6bc88b430d31497d58c82350f64"
+        },
+        {
+          "title": "placement-a.ogg",
+          "author": "Kenney",
+          "file": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/sounds/placement-a.ogg",
+          "licencePage": "https://github.com/KenneyNL/Starter-Kit-City-Builder#license",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "55e3bad35a443c0a7cc3e0079ae2d2aaae89277495e5b7f8a9c29ca312c0585f"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 331.6,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/riser_short.wav",
+      "origin": "generated",
+      "generatedPart": "made with numpy (noise, sine sweeps and envelopes)",
+      "sources": [],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 870.0,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/shutter.wav",
+      "origin": "cc0",
+      "generatedPart": null,
+      "sources": [
+        {
+          "title": "DSLR Shutter fast 006",
+          "author": "ristooooo1",
+          "file": "https://remotion.media/shutter-modern.wav",
+          "licencePage": "https://www.remotion.dev/docs/sfx/shutter-modern",
+          "original": "https://freesound.org/s/539136/",
+          "licence": "CC0 1.0 Universal",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sha256": "e9edb88765451ff07b247a22582f83048af5c260533d8b2e43613f45a3d1a898"
+        }
+      ],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 243.7,
+      "peakDb": -3.0
+    },
+    {
+      "file": "sfx/glitch.wav",
+      "origin": "generated",
+      "generatedPart": "made with numpy (noise, sine sweeps and envelopes)",
+      "sources": [],
+      "processing": "trimmed, filtered, layered or saturated; peak -3 dBFS; 48 kHz stereo 16-bit",
+      "durationMs": 271.3,
+      "peakDb": -3.0
+    }
+  ]
+}

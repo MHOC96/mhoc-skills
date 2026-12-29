@@ -1,135 +1,166 @@
 ---
 name: talking-head-cutaway-promo
 description: >-
-  Repeatable end-to-end pipeline for turning raw vertical talking-head footage
-  into an agency-grade 9:16 promo reel (1080x1920 @ 30fps) using Remotion,
-  full-screen dimensional Vox/Apple-keynote graphic cutaways, uncluttered
-  speaker shots, 3-tier dynamic subtitles, commercial-licensed upbeat music with
-  pause-aware ducking, organic foley SFX, anti-slop visual QA, and platform-safe
-  loudness mastering (-14 LUFS / <= -1.0 dBTP). Use whenever producing or
-  upgrading a talking-head course, founder, SaaS, coaching, or creator promo.
+  Edits vertical talking-head video (1080x1920, 30 fps) with Remotion, in two
+  modes. "subtitles-fx" keeps the footage on screen and adds punchy animated
+  subtitles, camera moves, transitions and sound effects. "cutaway-promo" turns
+  the footage into a promo reel with full-screen Vox/Apple-keynote graphic
+  cutaways, music and calm 3-tier subtitles. Use when asked to add subtitles or
+  captions to a video, make punchy, animated, kinetic, word-by-word or
+  TikTok/Reels/Shorts-style captions, subtitle Sinhala, Singlish or other
+  non-English speech, put words behind the speaker, or produce or upgrade a
+  talking-head course, founder, SaaS, coaching or creator promo.
 ---
 
-# Talking-Head Cutaway Promo Pipeline (Remotion, 9:16)
+# Talking-Head Video Editing (Remotion, 9:16)
 
-Turns raw talking-head footage into a crisp, high-retention vertical promo (`1080x1920 @ 30fps`) with real art direction — alternating clean human speaker shots with **full-screen dimensional Vox / Apple-keynote graphic cutaways**.
+## 1. Choose the mode
 
----
+| | `subtitles-fx` | `cutaway-promo` |
+|---|---|---|
+| Use when | The user wants their own video, better: subtitles, energy, polish | The user wants a promo that explains or sells with graphics |
+| On screen | Footage all the time | About half footage, half full-screen graphics |
+| Subtitles | Bold, large, animated, driven by `edit_plan.json` | Calm lower third, hidden during graphics |
+| Sound | Voice and effects, no music | Voice, music and sparse effects |
+| Needs from the user | A correction pass on the transcript | Brand assets, music mood, approval of a style proof |
 
-## Core Design Philosophy
+"Add subtitles" or "make the captions pop" means `subtitles-fx`. "Make a promo" or "add graphics" means `cutaway-promo`. If it is still unclear, ask one question: *should your footage stay on screen the whole time?* Do not mix the two caption systems in one video.
 
-1. **Alternate clean speaker <-> full-screen cutaway.** Never cram tiny diagrams, badges, or widgets into the speaker's forehead gap (`y ≈ 140-480px`). Target **~40-50%** clean speaker + crisp subtitles, **~50-55%** full-screen `1080x1920` visual beats (`1.7-4.9s` each), and a minimal brand outro (`~3.5-4.5s`).
-2. **One bold focal metaphor per cutaway.** Each cutaway communicates one idea in `< 0.3s` on a 6-inch phone screen.
-3. **Never build all scenes blind.** Always pass a **4-frame standalone style proof** before building the full timeline.
-4. **Suppress subtitles during full-screen cutaways.** Drive both cutaways and caption suppression from one shared timing table (`CUTAWAY_SEGMENTS`) so spoken phrases never appear twice on screen.
-5. **Show real proof huge, never as ear stickers.** Books, testimonials, screenshots, and websites get full-width showcase cutaways (`450-860px` wide) with soft studio contact shadows and strict bezel clipping.
+## 2. Set up (both modes)
 
-## Strict Anti-Slop Checklist (Reject Immediately If Present)
+`<skill>` is this skill's folder. Work in a separate project folder and never modify the source video.
 
-- [ ] **NO** sci-fi HUD L-brackets / corner crop marks on cards or titles
-- [ ] **NO** spinning radar arcs, dashed telemetry circles, or orbiting neon dots
-- [ ] **NO** decorative PCB / neural node-noodle wireframes
-- [ ] **NO** meaningless filler micro-labels (`CORE LOGIC`, `SOLVE VELOCITY`, `LOCK TARGET`)
-- [ ] **NO** invented metrics unless verified in the speaker's script/data
-- [ ] **NO** thick `4-7px` tilted white Polaroid borders or continuous `Math.sin` bobbing loops
-- [ ] **NO** primitive clip-art `<svg>` shapes
-- [ ] **NO** CSS `@keyframes` / `transition:` or `Math.random()` inside Remotion (100% deterministic, frame-driven, seek-safe)
-- [ ] **NO** flat untextured hex backgrounds — always layer subtle key-light falloff, film grain, and grounded contact shadows
+```text
+project/
+  source.mp4      never modified
+  work/           intermediates
+  models/         downloaded models
+  output/         finished files
+  remotion/       copy of <skill>/templates/remotion-starter
+```
 
----
+1. Create the folders and copy the contents of `<skill>/templates/remotion-starter/` into `remotion/`.
+2. In `remotion/`: `npm install`, then `npx remotion browser ensure`. Optional test without your own video: `npm run example`.
+3. Create a Python virtual environment (3.10 or newer) and install what the steps need:
+   `python -m pip install numpy pillow av tqdm soundfile torch transformers faster-whisper onnxruntime opencv-python-headless`
+4. Put FFmpeg and ffprobe on `PATH`. Most scripts call them by name.
+5. Check, and fix everything marked `MISSING`: `python <skill>/scripts/doctor.py --project remotion --models models --work work`
 
-## Bundled Files
+Run every command below from `project/` unless it says otherwise. On Windows set `PYTHONUTF8=1`.
 
-- **References (read when working on that stage):**
-  - [motion-and-captions.md](./references/motion-and-captions.md) — Two-surface palette, motion kit, phone clipping guards, speaker framing, transition micro-dip, 3-tier captions, ducking math.
-  - [audio-mastering.md](./references/audio-mastering.md) — BGM sourcing, two-pass FFmpeg `loudnorm`, SFX peaking & clearance rules, pause-aware ducking, platform true-peak pass.
-  - [qa-and-verification.md](./references/qa-and-verification.md) — 4-frame proof gate, 25-frame contact-sheet QA, BFS dead-code audit, `ffprobe` & `loudnorm` gates.
-- **Reusable Scripts (`./scripts/`):**
-  - [prepare_media.ps1](./scripts/prepare_media.ps1) — Normalizes raw footage to `1080x1920 @ 30fps` CFR, cleans/loudnorms voice (`-14 LUFS`), detects silences.
-  - [transcribe.py](./scripts/transcribe.py) — Whisper word-level timestamps (`--initial-prompt`) + optional silence-tightened cut list (`--build-cuts`).
-  - [matte_rvm.py](./scripts/matte_rvm.py) — RVM portrait matting (VP9 alpha `.webm`, optional `--prores` / `--dual` / `--qa-only`; requires local RVM code & weights under `work/models/`).
-  - [grade_speaker.py](./scripts/grade_speaker.py) — Measures exposure/white-balance drift and outputs a side-by-side look comparison sheet + CSS/FFmpeg grade spec.
-  - [master_audio.py](./scripts/master_audio.py) — FFmpeg-only CLI for BGM mastering (`bgm`), SFX trimming/peaking (`sfx`), audition previews (`audition`), and final MP4 true-peak limiting (`limit-mp4`).
-- **Drop-In Remotion Templates (`./templates/`):**
-  - [CutawayKit.tsx](./templates/CutawayKit.tsx) · [TransitionFx.tsx](./templates/TransitionFx.tsx) · [KineticCaptions.tsx](./templates/KineticCaptions.tsx) · [cutaways.ts](./templates/cutaways.ts) · [render_cutaway_proof.mjs](./templates/render_cutaway_proof.mjs) · [render_stills.mjs](./templates/render_stills.mjs)
+## 3. Mode: subtitles-fx
 
----
+Read [subtitles-fx.md](./references/subtitles-fx.md) first. It has the file formats, styles, look rules, render settings and fixes.
 
-## Step-by-Step Pipeline
-
-### Stage 0 — Gather Brief & Align Direction (Ask Before Editing)
-Confirm up front with concise options:
-1. **Target audience & tone** (warm/trustworthy, energetic creator, crisp B2B SaaS, etc.).
-2. **Music mood** (upbeat pop/indie, motivational, lo-fi/hip-hop, or voice+SFX only).
-3. **Subtitle style** (default: 3-tier dynamic pops on speaker shots; auto-hidden on cutaways).
-4. **Visual style** (default: full-screen Vox/Apple-keynote cutaways on 2 cohesive surfaces + clean speaker shots).
-5. **Real brand assets** (official logo, exact hex palette, real testimonials, product/note covers, live mobile site screenshots, contact/URL CTA).
-
-### Stage 1 — Media Prep, Transcription, Matting & Exact Cuts
-1. **Normalize & isolate voice:** Run `./scripts/prepare_media.ps1 -InputVideo <path/to/raw.mov>` → produces `work/raw_cfr.mp4`, `work/voice_clean.wav` (`48 kHz` stereo `pcm_s16le`, two-pass `loudnorm I=-14 / TP=-1.0 / LRA=9`), and `work/silences.json`. Copy `work/voice_clean.wav` into `remotion/public/voice_clean.wav`.
-2. **Word-level transcription:** Run `python ./scripts/transcribe.py --audio work/voice_clean.wav --initial-prompt "<brand, terms>" --build-cuts` → produces `work/transcript.json` and pause-tightened `work/cuts.json`.
-3. **Portrait matting:** Run `python ./scripts/matte_rvm.py --input work/raw_cfr.mp4 --qa-only` to check edges first, then run without `--qa-only` → `work/speaker_alpha.webm` (VP9 `yuva420p`, `6M`, `alpha_mode=1`). Copy into `remotion/public/speaker_alpha.webm`. *(Requires local RVM repo & weights under `work/models/`.)*
-4. **Exposure & color-drift analysis:** Run `python ./scripts/grade_speaker.py --raw work/raw_cfr.mp4 --webm work/speaker_alpha.webm --label "<Speaker>"` → writes `work/color/grade_compare.jpg` and `work/color/grade_spec.json` (no video re-encode). Apply the winning grade live via CSS `filter` in your speaker component.
-5. **Exact cut table & patched words:** Verify every Whisper slip against the audio, snap keep segments to exact `30 fps` frames, and export `remotion/src/data/cuts.json` + `remotion/src/data/transcript.json`. Record every jump-cut timestamp so Stage 5 hides each jump cut behind either a **crisp speaker scale punch** (`~1.19 -> 1.27`) or a **full-screen cutaway**.
-6. **Curated phrase grouping (`caption_plan.json`):** Group retimed words into `1-3` word phrases (`<= ~14-15%` highlighted gold spans, zero orphaned function words, zero broken compound phrases, exact word timestamps untouched). **Treat `caption_plan.json` as read-only timing truth.**
-
-### Stage 2 — Brand & Real Proof Assets
-1. Record official brand metadata (`brand_info.json`: name, tagline, exact hex tokens, logo dimensions, venue/contact info, privacy-safe constraints).
-2. Keep logos with dark cores inside a clean light tile sized within their native resolution (e.g., `<= 260-320px` for a `~330px` PNG) so they stay crisp on both light and dark scenes.
-3. Prepare a matte warm paper backdrop + subtle `grain.png`, graded photographic speaker-shot backdrops (`1080x1920`), cleaned/anonymized testimonials, product/note covers, and real mobile website screenshots (`1080x1920` static + tall scroll capture such as `1080x6400`).
-
-### Stage 3 — Soundtrack Sourcing, Organic SFX & FFmpeg Mastering
-Read [audio-mastering.md](./references/audio-mastering.md) before sourcing or mixing.
-1. Scrape commercial-licensed music matching the audience (e.g., `pop`, `uplifting`, `inspirational`, `motivational`, `indie-pop`, `upbeat`, `happy`, `corporate` — avoid defaulting to flat ambient/trap beds).
-2. Screen candidates: `duration >= videoDurationSec`, **BGM `LRA >= 4.0`** *(gate applies to the music track, not the final speech-dominated mix)*, zero distracting vocals across the spoken window.
-3. Master via `master_audio.py` (FFmpeg only, no synthetic Python music):
-   - `audition`: top 3 preview clips (`20s intro + 0.4s silence + 20s mid`).
-   - `bgm`: vocal-pocket EQ (`2200 Hz`, `-3 dB`, `Q=1.0`), smooth fades, two-pass `loudnorm=I=-13:TP=-1.5:LRA=11` (auto-retries `TP=-2.0` if decoded MP3 exceeds `-1.0 dBTP`), `48 kHz` stereo `256 kbps` MP3.
-   - `sfx`: organic recorded foley only (whoosh, marker swipe, page turn, shutter click, bass hit, 1 soft organic pop `< 1 kHz` centroid), trimmed tight, peaked `-1.5 dBFS`, `48 kHz` stereo `pcm_s16le`.
-4. Keep **`>= 1.0s` clearance** between non-burst SFX cues (only intentional rapid series like 3 page flips `0.50s` apart or 2 shutter clicks `0.43s` apart sit tighter). Record full licensing and measured LUFS/TP/LRA in `credits.json`.
-
-### Stage 4 — Mandatory 4-Frame Standalone Style Proof Gate
-Copy [render_cutaway_proof.mjs](./templates/render_cutaway_proof.mjs) and create a standalone entry (e.g., `src/cutawayProofIndex.ts`) leaving your production entry untouched. Render 4 stills stitched into `proof_sheet.jpg`:
-1. Clean speaker shot (zero forehead clutter, single readable subtitle on dark clothing).
-2. Warm-paper cutaway (sculpted focal disc + bold display headline).
-3. Deep-obsidian comparison cutaway (bold shaded arrow vs stalled baseline).
-4. Deep-obsidian scarcity/grid cutaway (hero numeral + large tactile disc grid).
-
-**Stop and visually inspect `proof_sheet.jpg` with the user.** Proceed to Stage 5 only after approval.
-
-### Stage 5 — Build the Production System
-Read [motion-and-captions.md](./references/motion-and-captions.md) and drop in the starter files from `./templates/`:
-1. **Two-surface tactile palette:** Warm Paper (`#F5F3EE`) & Deep Obsidian (`#0B0F17`) with layered key glow, `grain.png`, and edge vignette via `CutawayKit.tsx`.
-2. **Single source of truth:** Populate `cutaways.ts` (`CUTAWAY_SEGMENTS`) aligned strictly to word timestamps and SFX cues (zero-gap back-to-back handoffs where cutaways chain). Mount only the active cutaway inside a `CutawayStage` above the speaker layer.
-3. **Strict phone clipping:** Apply all 6 clipping guards (`overflow`, `isolation`, `contain`, `clipPath`, `zIndex`, `translateZ(0)`) on every embedded/scrolling phone screen and clamp scroll offsets to leave `>= 150-330px` bottom buffer.
-4. **Speaker framing & transition micro-dip:** Smooth `inOutCubic` camera segments (`transformOrigin: "70% 100%"`), jump-cut scale punches where uncovered, live CSS grade + late-clip tail lift, and `TransitionFx.tsx` (`rel ∈ [-1, 2]`, `2` visible frames peaking at `0.08` opacity on light/dark hard cuts).
-5. **Pause-aware audio mix:** Speech BGM `-14.5 dB` -> outro `-4.5 dB`; lift `+2.6` to `+2.8 dB` across speech gaps `>= 0.35s` and key scene transitions; add a `-4.5 dB` pre-drop dip right before the main pivot/scarcity bass hit.
-6. **3-tier dynamic subtitles:** Use `KineticCaptions.tsx` (auto-suppressed during cutaways and outro, frame-0 hook visible immediately, `< 0.40s` anti-strobe, spring pop emphasis with neighbor-aware margins, elevated hero breakouts on speaker shots). Keep hero/emphasis soft-pop SFX aligned with either the cutaway reveal or the speaker-shot caption hit.
-
-### Stage 6 — Automated Checks, Contact-Sheet QA & Final Render
-Read [qa-and-verification.md](./references/qa-and-verification.md) for the full checklist:
-1. Run `npm run typecheck` and `npm run compositions` inside `remotion/`.
-2. Run a BFS import audit from `src/index.ts` (zero dead wireframe/HUD modules, zero `Math.random()`, zero CSS `@keyframes`/`transition:`, unmodified `caption_plan.json`, strict phone clipping, SFX spacing check).
-3. Render ~25 keyframes (mid-animation + settled for kinetic beats, clean speaker shots, phone max-scroll, outro) using [render_stills.mjs](./templates/render_stills.mjs) into stitched contact sheets. Fix every visual defect, re-render affected frames, confirm post-edit timestamps, and re-inspect until clean.
-4. Render the composition (`npm run render`). Note: if `remotion.config.ts` sets `jpeg` frame format, H.264 encodes out as `yuvj420p` / `bt470bg` / `pc` range.
-5. Run the lossless-video platform-safe true-peak pass:
+1. **Inspect the footage.** Size, frame rate, existing cuts, burned-in text, logos, headroom. If it is not 1080x1920 at a constant 30 fps, normalise it with `prepare_media.ps1` (Windows PowerShell or `pwsh`). Put the result at `remotion/public/media/speaker.mp4`.
+2. **Prepare the sound and the face box.**
    ```bash
-   python ./scripts/master_audio.py limit-mp4 --input output/promo.mp4 --output output/promo_final.mp4
+   python <skill>/scripts/master_audio.py voice --input source.mp4 --output remotion/public/media/voice.wav
+   ffmpeg -i source.mp4 -vn -ac 1 -ar 16000 work/voice16k.wav
+   python <skill>/scripts/face_track.py --input remotion/public/media/speaker.mp4 --out work/face.json --preview work/face.jpg
    ```
-   *(Applies `-c:v copy`, `alimiter=limit=0.87:attack=3:release=50:level=false`, `AAC 48 kHz 256 kbps`, `-movflags +faststart`.)*
-6. Confirm acceptance gates with `ffprobe` + `ffmpeg loudnorm`: H.264 `1080x1920`, `30 fps`, exact frame count, `+faststart`, AAC `48 kHz` stereo `~256 kbps`, integrated loudness **`-13.5` to `-14.5 LUFS`**, true peak **`<= -1.0 dBTP`**.
+3. **Transcribe.** Always pass `--language`. Use two or three different models for a language Whisper is weak in.
+   ```bash
+   python <skill>/scripts/transcribe.py --audio work/voice16k.wav --language <code> --model <whisper-model> --model <ctc-model> --out work/transcript.json --review transcript_review.txt
+   ```
+4. **STOP: the user corrects `transcript_review.txt`.** They edit only the `EDIT` lines and mark key words with `*stars*` or `**two stars**`. Do not build on unchecked text.
+5. **Align the words.**
+   ```bash
+   python <skill>/scripts/align_words.py --audio work/voice16k.wav --text transcript_review.txt --model <ctc-model> --out work/words.json --status approved
+   ```
+6. **Write `work/edit_notes.json`**: face box, cuts, hidden regions, logos to avoid, words to put behind the speaker.
+7. **Build and validate the plan.** Never edit `edit_plan.json` by hand: change the notes and build again.
+   ```bash
+   python <skill>/scripts/build_edit_plan.py --words work/words.json --notes work/edit_notes.json --public remotion/public --out remotion/public/edit_plan.json --matte-requests work/matte_requests.json --explain
+   python <skill>/scripts/validate_edit_plan.py remotion/public/edit_plan.json --words work/words.json --notes work/edit_notes.json --public remotion/public
+   ```
+8. **Make the mattes** listed in `work/matte_requests.json`, if any, then repeat step 7.
+   ```bash
+   python <skill>/scripts/matte_rvm.py --input remotion/public/media/speaker.mp4 --range <start>:<end> --out remotion/public/media/matte_<start>_<end>.webm
+   ```
+9. **STOP: the user approves a sample.** Render 6-8 seconds that include a key word, a cut and a normal phrase (in `remotion/`):
+   `npx remotion render src/index.ts SubtitlesFx ../work/sample.mp4 --frames=0-219`
+10. **Run motion QA** and look at every sheet it writes:
+    `python <skill>/scripts/qa_motion.py --project remotion --notes work/edit_notes.json --out work/qa`
+11. **Render in full.** For more than about 30 seconds, render muted parts and join them, so a crash costs one part and not the whole video. Exact commands are in [subtitles-fx.md](./references/subtitles-fx.md#10-full-render-in-parts).
+12. **Master and verify** (section 5), and write a normal subtitle file for platforms that accept one:
+    `python <skill>/scripts/write_srt.py --plan remotion/public/edit_plan.json --words work/words.json --out output/final.srt`
 
----
+## 4. Mode: cutaway-promo
 
-## Lessons Learned
+### Principles
+1. Alternate a clean speaker with full-screen cutaways: about 40-50% speaker, 50-55% cutaways of 1.7-4.9 s, and a 3.5-4.5 s outro. Never squeeze small diagrams beside the speaker's head.
+2. One bold idea per cutaway, understood in under 0.3 s on a phone.
+3. Get a 4-frame style proof approved before building the scenes.
+4. One timing table (`CUTAWAY_SEGMENTS`) drives cutaways and hides subtitles, so text never appears twice.
+5. Show real proof (books, reviews, sites) large, 450-860 px wide.
 
-| Pitfall | Root Cause | Permanent Fix |
-| :--- | :--- | :--- |
-| Flat, lifeless soundtrack | Scraped only dark ambient/tech/trap beds | Scrape pop/uplifting/motivational/indie-pop; require BGM `LRA >= 4.0`, zero vocals |
-| Wireframe "AI-slop" look | HUD brackets, radar rings, PCB lines, micro-labels in forehead gap | Full-screen Vox/Apple cutaways, 1 solid metaphor per beat, 4-frame proof gate |
-| Double/triple text on screen | Cutaway + title + subtitle repeated the same words | Single `CUTAWAY_SEGMENTS` table suppresses `KineticCaptions` during cutaways |
-| Scaled emphasis words colliding | CSS `scale()` expands visually past flex gap | Neighbor-aware margins (`+14px` vs non-gold, `+6px` vs adjacent gold) |
-| Scrolling phone screen bleed | Rounded `overflow: hidden` alone leaks transformed children in Chromium | Use all 6 guards (`overflow`, `isolation`, `contain`, `clipPath`, `zIndex`, `translateZ(0)`) |
-| Final MP4 peaking past `-1.0 dBTP` | Voice + SFX + BGM transients sum above safe limit | Always run final `-c:v copy` `alimiter=limit=0.87` + `+faststart` pass |
-| Stale QA contact sheets | Stills rendered before the last component edit | Always verify still timestamps are newer than source edits before final render |
-| Rectangular `SheenSweep` flash | Unclipped highlight rect flashes behind vector strokes | Clip rounded items via `borderRadius`, custom shapes via `<clipPath>`, strokes via `strokeDasharray` |
+### Reject on sight
+- HUD brackets, radar rings, circuit lines, neural-network wireframes, primitive clip-art shapes
+- Filler labels ("CORE LOGIC"), or numbers that are not in the speaker's script or data
+- Thick tilted Polaroid borders, endless sine-wave bobbing, flat untextured backgrounds
+- CSS `@keyframes`, CSS `transition`, `Math.random()` or `Date`: everything must come from the frame number
+
+### Steps
+1. **Agree the brief:** audience and tone, music mood, subtitle and visual style, real brand assets (logo, colours, testimonials, screenshots, contact or URL).
+2. **Prepare the media.**
+   ```bash
+   powershell -File <skill>/scripts/prepare_media.ps1 -InputVideo source.mp4 -WorkDir work
+   python <skill>/scripts/transcribe.py --audio work/voice_clean.wav --language en --initial-prompt "<brand, terms>" --build-cuts
+   ```
+   `-Fit crop` (default) fills the frame, with `-FocusX` / `-FocusY` choosing the part to keep; `-Fit pad` adds bars. Outputs: `work/raw_cfr.mp4`, `voice_clean.wav`, `silences.json`, `transcript.json`, `cuts.json`. For a language Whisper is weak in, use steps 3-5 of `subtitles-fx`, then `transcribe.py --cuts-only --audio work/voice_clean.wav --out work/words.json`.
+3. **Cut out the speaker**, checking the edges first. On a CPU allow about a minute or more per second of video.
+   ```bash
+   python <skill>/scripts/matte_rvm.py --input work/raw_cfr.mp4 --qa-only
+   python <skill>/scripts/matte_rvm.py --input work/raw_cfr.mp4
+   python <skill>/scripts/grade_speaker.py --raw work/raw_cfr.mp4 --webm work/speaker_alpha.webm --label "<Speaker>"
+   ```
+   The grade report is in `work/color/`. Apply the chosen grade as a CSS `filter`.
+4. **Fix the timing by hand.** Check every word against the audio, snap cuts to exact frames, and note every jump cut. Write `caption_plan.json` as `PlannedPhrase[]` (type in `KineticCaptions.tsx`): 1-3 words per phrase, at most about 15% highlighted. No script generates this file. After this it is read-only.
+5. **Prepare assets:** logo on a light tile at or below its native size, `public/grain.png`, backdrops, anonymised testimonials, 1080-px-wide screenshots.
+6. **Choose and master the music and effects** with [audio-mastering.md](./references/audio-mastering.md): `master_audio.py audition`, `bgm`, `sfx`. In this mode keep at least 1.0 s between effects, except deliberate bursts. Record licences in `credits.json`.
+7. **STOP: style proof.** Copy `<skill>/templates/render_cutaway_proof.mjs` into `remotion/`. Create `src/cutawayProofIndex.ts` with compositions whose ids start with `Proof` (clean speaker, light cutaway, dark comparison, dark grid), then run `node render_cutaway_proof.mjs`. Show the user `work/cutaway_proof/proof_sheet.jpg` and wait for approval.
+8. **Build** with [motion-and-captions.md](./references/motion-and-captions.md). Copy the cutaway templates (section 6) into `remotion/src/` and register your own composition. `KineticCaptions` loads Poppins; to use another font, load it yourself and pass it as `fontFamily`.
+9. **Check:** `npm run typecheck`, `npm run compositions`, then about 25 key frames with `render_stills.mjs`. Follow [qa-and-verification.md](./references/qa-and-verification.md).
+10. **Render** in `remotion/`: `npx remotion render src/index.ts <CompositionId> ../output/promo.mp4`. The starter's `npm run render` renders `SubtitlesFx`, not your promo.
+11. **Master and verify** (section 5).
+
+## 5. Finish (both modes)
+
+```bash
+python <skill>/scripts/master_audio.py master-mp4 --input output/render.mov --output output/final.mp4
+```
+
+Use the file you rendered as `--input`. The command sets loudness to -14 LUFS, limits true peak to -1.0 dBTP, leaves the picture untouched, and must print `"passed": true`. `limit-mp4` is the older pass: it limits peaks but does not correct loudness, so it is not the final step.
+
+Then run the checks in [qa-and-verification.md](./references/qa-and-verification.md), and watch and listen to the whole file once.
+
+## 6. Files
+
+**References:** [subtitles-fx.md](./references/subtitles-fx.md) · [motion-and-captions.md](./references/motion-and-captions.md) (cutaway visuals) · [audio-mastering.md](./references/audio-mastering.md) · [qa-and-verification.md](./references/qa-and-verification.md)
+
+**Scripts** (each has `--help`, except the PowerShell one)
+
+| Script | Mode | Job |
+|---|---|---|
+| `doctor.py` | both | Check the computer; changes nothing |
+| `prepare_media.ps1` | both | Normalise to 1080x1920, 30 fps; clean voice; find silences |
+| `transcribe.py` | both | Transcribe, compare models, write the review file, build cuts |
+| `align_words.py` | both | Time the corrected text word by word |
+| `face_track.py` | subtitles-fx | Measure the area captions must keep clear |
+| `build_edit_plan.py`, `validate_edit_plan.py` | subtitles-fx | Create and check `edit_plan.json` |
+| `matte_rvm.py` | both | Cut out the speaker, for a whole video or a few seconds |
+| `grade_speaker.py` | cutaway | Measure exposure and colour drift |
+| `write_srt.py` | subtitles-fx | Normal `.srt` subtitles from the plan |
+| `qa_motion.py` | subtitles-fx | Frame strips and automatic motion checks |
+| `master_audio.py` | both | Voice, music, effects, final loudness |
+
+**Templates:** `remotion-starter/` (project with the `SubtitlesFx` composition, sound effects and a small example) · cutaway: `CutawayKit.tsx`, `TransitionFx.tsx`, `KineticCaptions.tsx`, `cutaways.ts`, `render_cutaway_proof.mjs`, `render_stills.mjs`
+
+## 7. Tell the user about these limits
+
+- **Transcripts contain errors**, above all in less common languages. A person who speaks the language must check the text.
+- **Matting is slow without an NVIDIA GPU:** about 1 minute or more per second of video. Matte only the seconds that need it.
+- **Internet is needed while rendering**, because caption fonts come from Google Fonts. Models download on first use. Transcription, matting and rendering run locally.
+- **Remotion** is free for individuals and companies of up to 3 people. Larger companies need a paid licence: <https://remotion.dev/license>.
+- **Robust Video Matting is GPL-3.0.** It is downloaded when needed and not bundled. Check that this suits the project, and check the licence of every speech model and sound.

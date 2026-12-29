@@ -1,0 +1,31 @@
+{
+  "name": "subtitles-fx",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "compositions": "remotion compositions src/index.ts",
+    "render": "remotion render src/index.ts SubtitlesFx out/video.mp4",
+    "example": "remotion render src/index.ts SubtitlesFx out/example.mp4 --props=example.props.json"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.552",
+    "@remotion/cli": "4.0.552",
+    "@remotion/google-fonts": "4.0.552",
+    "@remotion/layout-utils": "4.0.552",
+    "@remotion/media": "4.0.552",
+    "@remotion/motion-blur": "4.0.552",
+    "@remotion/renderer": "4.0.552",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

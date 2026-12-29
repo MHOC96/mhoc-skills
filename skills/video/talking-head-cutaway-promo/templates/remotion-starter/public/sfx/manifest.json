@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "fps": 30,
+  "sampleRate": 48000,
+  "voiceLufs": -16.0,
+  "usage": "Cue = {frame, file, gainDb}. frame is the video frame where the hit is HEARD; SoundLayer starts the file hitFrames earlier. gainDb is the absolute gain applied to the file; start from suggestedGainDb. duckDb is how far SoundLayer lowers the effect's body while a word is spoken.",
+  "files": {
+    "sfx/whoosh_fast.wav": {
+      "hitFrames": 3,
+      "hitOffsetMs": 100.0,
+      "peakOffsetMs": 96.81,
+      "durationMs": 300.0,
+      "peakDb": -3.0,
+      "loudnessDb": -11.1,
+      "suggestedGainDb": -12.9,
+      "duckDb": 6,
+      "centroidHz": 3330,
+      "origin": "recorded+generated",
+      "sources": [
+        "whip",
+        "gen"
+      ],
+      "description": "Fast tight whoosh. Whip cuts, slam entrances."
+    },
+    "sfx/whoosh_soft.wav": {
+      "hitFrames": 7,
+      "hitOffsetMs": 233.33,
+      "peakOffsetMs": 234.73,
+      "durationMs": 600.0,
+      "peakDb": -3.0,
+      "loudnessDb": -9.9,
+      "suggestedGainDb": -17.1,
+      "duckDb": 6,
+      "centroidHz": 1751,
+      "origin": "generated",
+      "sources": [
+        "gen"
+      ],
+      "description": "Soft airy whoosh. Stack lines, gentle camera moves."
+    },
+    "sfx/whoosh_heavy.wav": {
+      "hitFrames": 9,
+      "hitOffsetMs": 300.0,
+      "peakOffsetMs": 300.48,
+      "durationMs": 800.0,
+      "peakDb": -3.0,
+      "loudnessDb": -9.3,
+      "suggestedGainDb": -12.7,
+      "duckDb": 6,
+      "centroidHz": 1725,
+      "origin": "recorded+generated",
+      "sources": [
+        "whoosh",
+        "gen"
+      ],
+      "description": "Big whoosh with body. Zoom-blur transitions, hero entrances."
+    },
+    "sfx/swipe.wav": {
+      "hitFrames": 4,
+      "hitOffsetMs": 133.33,
+      "peakOffsetMs": 133.33,
+      "durationMs": 295.1,
+      "peakDb": -3.0,
+      "loudnessDb": -11.3,
+      "suggestedGainDb": -15.7,
+      "duckDb": 5,
+      "centroidHz": 6131,
+      "origin": "cc0",
+      "sources": [
+        "page"
+      ],
+      "description": "Dry textured swipe. Highlight box sweep."
+    },
+    "sfx/pop_tight.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 33.33,
+      "durationMs": 131.1,
+      "peakDb": -3.0,
+      "loudnessDb": -13.5,
+      "suggestedGainDb": -14.5,
+      "duckDb": 2,
+      "centroidHz": 496,
+      "origin": "generated",
+      "sources": [
+        "gen"
+      ],
+      "description": "Tight bright pop. Accent words."
+    },
+    "sfx/pop_soft.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 33.33,
+      "durationMs": 74.5,
+      "peakDb": -3.0,
+      "loudnessDb": -20.6,
+      "suggestedGainDb": -8.4,
+      "duckDb": 2,
+      "centroidHz": 265,
+      "origin": "cc0",
+      "sources": [
+        "city"
+      ],
+      "description": "Soft woody pop. Normal emphasised words."
+    },
+    "sfx/click.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 33.33,
+      "durationMs": 61.5,
+      "peakDb": -3.0,
+      "loudnessDb": -21.5,
+      "suggestedGainDb": -8.5,
+      "duckDb": 1,
+      "centroidHz": 10864,
+      "origin": "cc0",
+      "sources": [
+        "click"
+      ],
+      "description": "Single crisp mouse click."
+    },
+    "sfx/tick.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 33.33,
+      "durationMs": 81.9,
+      "peakDb": -3.0,
+      "loudnessDb": -18.4,
+      "suggestedGainDb": -14.6,
+      "duckDb": 1,
+      "centroidHz": 8586,
+      "origin": "cc0",
+      "sources": [
+        "switch"
+      ],
+      "description": "Small switch tick. Letter cascade steps; keep low."
+    },
+    "sfx/sub_drop.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 33.67,
+      "durationMs": 777.3,
+      "peakDb": -3.0,
+      "loudnessDb": -4.9,
+      "suggestedGainDb": -12.1,
+      "duckDb": 0,
+      "centroidHz": 48,
+      "origin": "generated",
+      "sources": [
+        "gen"
+      ],
+      "description": "Deep falling sub. Under a hero word or impact; weak on phone speakers."
+    },
+    "sfx/impact.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 33.33,
+      "durationMs": 632.5,
+      "peakDb": -3.0,
+      "loudnessDb": -11.7,
+      "suggestedGainDb": -6.3,
+      "duckDb": 5,
+      "centroidHz": 151,
+      "origin": "cc0",
+      "sources": [
+        "race",
+        "plat"
+      ],
+      "description": "Big punchy impact. Slam landings, camera shake."
+    },
+    "sfx/hit_punch.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 32.92,
+      "durationMs": 331.6,
+      "peakDb": -3.0,
+      "loudnessDb": -11.9,
+      "suggestedGainDb": -10.1,
+      "duckDb": 4,
+      "centroidHz": 166,
+      "origin": "cc0",
+      "sources": [
+        "city"
+      ],
+      "description": "Short dry hit. Smaller slams and punch-ins."
+    },
+    "sfx/riser_short.wav": {
+      "hitFrames": 24,
+      "hitOffsetMs": 800.0,
+      "peakOffsetMs": 768.46,
+      "durationMs": 870.0,
+      "peakDb": -3.0,
+      "loudnessDb": -9.4,
+      "suggestedGainDb": -19.6,
+      "duckDb": 6,
+      "centroidHz": 2073,
+      "origin": "generated",
+      "sources": [
+        "gen"
+      ],
+      "description": "0.8 s riser that peaks and stops on the cue frame. Put an impact on the same frame."
+    },
+    "sfx/shutter.wav": {
+      "hitFrames": 2,
+      "hitOffsetMs": 66.67,
+      "peakOffsetMs": 66.67,
+      "durationMs": 243.7,
+      "peakDb": -3.0,
+      "loudnessDb": -19.9,
+      "suggestedGainDb": -8.1,
+      "duckDb": 3,
+      "centroidHz": 7220,
+      "origin": "cc0",
+      "sources": [
+        "shutter"
+      ],
+      "description": "Camera shutter. Flash transitions, proof moments."
+    },
+    "sfx/glitch.wav": {
+      "hitFrames": 1,
+      "hitOffsetMs": 33.33,
+      "peakOffsetMs": 41.88,
+      "durationMs": 271.3,
+      "peakDb": -3.0,
+      "loudnessDb": -12.3,
+      "suggestedGainDb": -14.7,
+      "duckDb": 5,
+      "centroidHz": 838,
+      "origin": "generated",
+      "sources": [
+        "gen"
+      ],
+      "description": "Digital stutter burst. RGB-split moments."
+    }
+  }
+}

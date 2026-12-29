@@ -6,6 +6,14 @@ param(
     [int]$Width = 1080,
     [int]$Height = 1920,
     [int]$TargetFps = 30,
+    # How to fit footage that is not already ${Width}:${Height}. Never distorts.
+    # crop = fill the frame and cut the overflow; pad = show everything with bars.
+    [ValidateSet('crop', 'pad')]
+    [string]$Fit = 'crop',
+    # Which part to keep when cropping: 0 = left/top, 0.5 = centre, 1 = right/bottom.
+    [ValidateRange(0.0, 1.0)][double]$FocusX = 0.5,
+    [ValidateRange(0.0, 1.0)][double]$FocusY = 0.5,
+    [string]$PadColor = 'black',
     [string]$SilenceNoiseDb = '-32dB',
     [double]$MinSilenceSec = 0.40
 )
@@ -45,13 +53,24 @@ function Invoke-Native {
     }
 }
 
-Write-Host "=== Step 1/4: Normalizing video to ${Width}x${Height} ${TargetFps}fps CFR (BT.709, no audio) ==="
+$inv = [System.Globalization.CultureInfo]::InvariantCulture
+# Square the pixels first, so anamorphic sources also keep their true shape.
+$square = "scale='trunc(iw*sar/2)*2':ih:flags=lanczos,setsar=1"
+if ($Fit -eq 'pad') {
+    $fitFilter = "scale=${Width}:${Height}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,pad=${Width}:${Height}:(ow-iw)/2:(oh-ih)/2:color=${PadColor}"
+} else {
+    $fx = $FocusX.ToString($inv)
+    $fy = $FocusY.ToString($inv)
+    $fitFilter = "scale=${Width}:${Height}:force_original_aspect_ratio=increase:force_divisible_by=2:flags=lanczos,crop=${Width}:${Height}:(iw-ow)*${fx}:(ih-oh)*${fy}"
+}
+
+Write-Host "=== Step 1/4: Normalizing video to ${Width}x${Height} ${TargetFps}fps CFR (fit=$Fit, BT.709, no audio) ==="
 $vidArgs = @(
     '-y', '-hide_banner', '-loglevel', 'warning',
     '-i', $ResolvedInput,
     '-map', '0:v:0', '-an',
     '-fps_mode', 'cfr', '-r', "$TargetFps",
-    '-vf', "scale=${Width}:${Height}:flags=lanczos,setsar=1,format=yuv420p",
+    '-vf', "$square,$fitFilter,setsar=1,format=yuv420p",
     '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1',
     '-crf', '15', '-preset', 'fast',
     '-g', "$TargetFps", '-keyint_min', "$TargetFps", '-sc_threshold', '0',

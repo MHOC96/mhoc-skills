@@ -8,7 +8,14 @@ Subcommands:
               48 kHz stereo 16-bit PCM WAV.
   audition  : Build a 20s intro + 0.4s silence + 20s mid preview MP3.
   limit-mp4 : Lossless-video (-c:v copy) platform-safe true-peak limiter pass
-              plus +faststart and post-encode loudness verification.
+              plus +faststart and post-encode loudness verification. Does not
+              change loudness; use master-mp4 to reach a loudness target.
+  voice     : Turn a raw recording (or the source video) into a 48 kHz stereo
+              voice track: high-pass, gentle compression, loudness target and
+              headroom for effects. Same duration, no time shift.
+  master-mp4: Bring a rendered MP4 to -14 LUFS / -1.0 dBTP. Video is copied,
+              the encoded AAC is measured and corrected until it passes.
+  measure   : Print integrated loudness, true peak and LRA of any file.
 """
 
 from __future__ import annotations
@@ -19,6 +26,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 
 def _probe_json(path: pathlib.Path) -> dict:
@@ -33,7 +41,8 @@ def _probe_json(path: pathlib.Path) -> dict:
             "-show_streams",
             str(path),
         ],
-        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     return json.loads(out)
 
@@ -45,12 +54,52 @@ def _measure_loudnorm(path: pathlib.Path, af_prefix: str = "", target_i: float =
     proc = subprocess.run(
         ["ffmpeg", "-y", "-i", str(path), "-af", af, "-f", "null", "-"],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     match = re.search(r'\{[^{}]*"input_i"[^{}]*\}', proc.stderr, re.S)
     if not match:
         raise RuntimeError(f"Could not parse loudnorm JSON from FFmpeg:\n{proc.stderr[-1000:]}")
     return json.loads(match.group(0))
+
+
+def _measure_ebur128(path: pathlib.Path, af_prefix: str = "") -> dict:
+    """Integrated loudness, true peak and LRA of the first audio stream, as floats."""
+    af = f"{af_prefix}," if af_prefix else ""
+    proc = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0",
+         "-af", f"{af}ebur128=peak=true:framelog=quiet", "-f", "null", "-"],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    summary = proc.stderr[proc.stderr.rfind("Summary:"):]
+    found = {
+        "lufs": re.search(r"I:\s*(-?[\d.]+|-inf|nan) LUFS", summary),
+        "lra": re.search(r"LRA:\s*(-?[\d.]+|nan) LU", summary),
+        "true_peak_dbtp": re.search(r"Peak:\s*(-?[\d.]+|-?inf) dBFS", summary),
+    }
+    if proc.returncode or not all(found.values()):
+        raise RuntimeError(f"Could not measure loudness of {path}:\n{proc.stderr[-1000:]}")
+    stats = {k: float(m.group(1)) for k, m in found.items()}
+    if not stats["lufs"] > -69.0:
+        raise RuntimeError(f"{path} is silent or too quiet to master ({stats['lufs']} LUFS)")
+    return stats
+
+
+def _tp_limiter(ceiling_db: float, attack_ms: float = 2.0, release_ms: float = 80.0) -> str:
+    """True-peak limiter: runs at 192 kHz and compensates its own look-ahead delay."""
+    return (
+        f"aresample=192000,alimiter=limit={10 ** (ceiling_db / 20):.5f}:attack={attack_ms}:"
+        f"release={release_ms}:level=false:latency=1,aresample=48000"
+    )
+
+
+def _video_md5(path: pathlib.Path) -> str:
+    return subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "md5", "-"],
+        encoding="utf-8",
+    ).strip()
 
 
 def cmd_bgm(args: argparse.Namespace) -> int:
@@ -124,11 +173,15 @@ def cmd_sfx(args: argparse.Namespace) -> int:
     fo_start = round(max(0.0, dur - args.fade_out), 4)
     trim_parts.append(f"afade=t=out:st={fo_start}:d={args.fade_out}")
     trim_af = ",".join(trim_parts)
+    # Upmix first: FFmpeg's mono-to-stereo conversion lowers the level by 3 dB, so
+    # measuring before it left mono sources 3 dB under --peak-db.
+    fmt = "aresample=48000,aformat=channel_layouts=stereo"
 
     vd1 = subprocess.run(
-        ["ffmpeg", "-y", "-i", str(src), "-af", f"aresample=48000,{trim_af},volumedetect", "-f", "null", "-"],
+        ["ffmpeg", "-y", "-i", str(src), "-af", f"{fmt},{trim_af},volumedetect", "-f", "null", "-"],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     m_max = re.search(r"max_volume:\s*([-\d.]+)\s*dB", vd1.stderr)
     if not m_max:
@@ -138,7 +191,7 @@ def cmd_sfx(args: argparse.Namespace) -> int:
     subprocess.run(
         [
             "ffmpeg", "-y", "-v", "error", "-i", str(src),
-            "-af", f"aresample=48000,{trim_af},volume={gain_db}dB",
+            "-af", f"{fmt},{trim_af},volume={gain_db}dB",
             "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le",
             str(out),
         ],
@@ -148,7 +201,8 @@ def cmd_sfx(args: argparse.Namespace) -> int:
     vd2 = subprocess.run(
         ["ffmpeg", "-y", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     peak = re.search(r"max_volume:\s*([-\d.]+)\s*dB", vd2.stderr)
     mean = re.search(r"mean_volume:\s*([-\d.]+)\s*dB", vd2.stderr)
@@ -202,7 +256,7 @@ def cmd_limit_mp4(args: argparse.Namespace) -> int:
         [
             "ffmpeg", "-y", "-v", "error", "-i", str(src),
             "-c:v", "copy",
-            "-af", f"alimiter=limit={args.limit}:attack=3:release=50:level=false",
+            "-af", f"alimiter=limit={args.limit}:attack=3:release=50:level=false:latency=1",
             "-c:a", "aac", "-b:a", f"{args.bitrate_kbps}k", "-ar", "48000",
             "-movflags", "+faststart",
             str(tmp),
@@ -224,6 +278,90 @@ def cmd_limit_mp4(args: argparse.Namespace) -> int:
             indent=2,
         )
     )
+    return 0
+
+
+def cmd_voice(args: argparse.Namespace) -> int:
+    src = pathlib.Path(args.input)
+    out = pathlib.Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    before = _measure_ebur128(src)
+    # Bring speech to a known level first, so the compressor settings mean the same
+    # thing for a quiet and a loud recording.
+    pre = (
+        f"aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+        f"highpass=f={args.highpass},volume={-18.0 - before['lufs']:.3f}dB,"
+        f"acompressor=threshold={args.threshold}dB:ratio={args.ratio}:attack=10:release=150:knee=6"
+    )
+    gain = args.target_lufs - _measure_ebur128(src, pre)["lufs"]
+    for _ in range(5):
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:a:0", "-af",
+             f"{pre},volume={gain:.3f}dB,{_tp_limiter(args.peak_db)}",
+             "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", str(out)],
+            check=True,
+        )
+        after = _measure_ebur128(out)
+        error = args.target_lufs - after["lufs"]
+        if abs(error) <= 0.1:
+            break
+        gain += error
+    ok = abs(error) <= 0.3 and after["true_peak_dbtp"] <= args.peak_db + 0.3
+    print(json.dumps({
+        "output": str(out), "before": before, "after": after,
+        "duration_s": round(float(_probe_json(out)["format"]["duration"]), 4), "passed": ok,
+    }, indent=2))
+    return 0 if ok else 1
+
+
+def cmd_master_mp4(args: argparse.Namespace) -> int:
+    src = pathlib.Path(args.input)
+    out = pathlib.Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    before = _measure_ebur128(src)
+    gain = args.target_lufs - before["lufs"]
+    ceiling = args.true_peak - 0.3  # AAC encoding adds a little overshoot
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp_dir:
+        aac = pathlib.Path(tmp_dir) / "audio.m4a"
+        for attempt in range(1, 9):
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:a:0", "-af",
+                 f"aresample=48000,volume={gain:.3f}dB,{_tp_limiter(ceiling)}",
+                 "-c:a", "aac", "-b:a", f"{args.bitrate_kbps}k", "-ar", "48000", "-ac", "2", str(aac)],
+                check=True,
+            )
+            after = _measure_ebur128(aac)
+            error = args.target_lufs - after["lufs"]
+            over = after["true_peak_dbtp"] - args.true_peak
+            if abs(error) <= 0.1 and over <= 0:
+                break
+            gain += error
+            if over > 0:
+                ceiling -= over + 0.05
+        tmp_mp4 = pathlib.Path(tmp_dir) / "final.mp4"
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-i", str(aac),
+             "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", str(tmp_mp4)],
+            check=True,
+        )
+        final = _measure_ebur128(tmp_mp4)
+        same_video = _video_md5(src) == _video_md5(tmp_mp4)
+        ok = (abs(final["lufs"] - args.target_lufs) <= args.tolerance
+              and final["true_peak_dbtp"] <= args.true_peak and same_video)
+        tmp_mp4.replace(out)
+    print(json.dumps({
+        "output": str(out), "before": before, "after": final,
+        "gain_applied_db": round(gain, 2), "limiter_ceiling_db": round(ceiling, 2),
+        "largest_peak_reduction_db": round(max(0.0, before["true_peak_dbtp"] + gain - ceiling), 2),
+        "attempts": attempt, "video_stream_unchanged": same_video, "passed": ok,
+    }, indent=2))
+    return 0 if ok else 1
+
+
+def cmd_measure(args: argparse.Namespace) -> int:
+    print(json.dumps({"input": args.input, **_measure_ebur128(pathlib.Path(args.input))}, indent=2))
     return 0
 
 
@@ -267,6 +405,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_lim.add_argument("--limit", type=float, default=0.87)
     p_lim.add_argument("--bitrate-kbps", type=int, default=256)
     p_lim.set_defaults(func=cmd_limit_mp4)
+
+    p_voice = sub.add_parser("voice", help="Voice track with headroom for effects; no time shift.")
+    p_voice.add_argument("--input", required=True, help="Audio file, or the source video.")
+    p_voice.add_argument("--output", required=True, help="WAV path.")
+    p_voice.add_argument("--target-lufs", type=float, default=-16.0)
+    p_voice.add_argument("--peak-db", type=float, default=-4.0, help="True-peak ceiling (dBTP).")
+    p_voice.add_argument("--highpass", type=float, default=30.0)
+    p_voice.add_argument("--threshold", type=float, default=-18.0, help="Compressor threshold, with speech at -18 LUFS.")
+    p_voice.add_argument("--ratio", type=float, default=2.0)
+    p_voice.set_defaults(func=cmd_voice)
+
+    p_mm = sub.add_parser("master-mp4", help="Bring a rendered MP4 to the loudness target; video copied.")
+    p_mm.add_argument("--input", required=True)
+    p_mm.add_argument("--output", required=True)
+    p_mm.add_argument("--target-lufs", type=float, default=-14.0)
+    p_mm.add_argument("--true-peak", type=float, default=-1.0)
+    p_mm.add_argument("--tolerance", type=float, default=0.5)
+    p_mm.add_argument("--bitrate-kbps", type=int, default=256)
+    p_mm.set_defaults(func=cmd_master_mp4)
+
+    p_me = sub.add_parser("measure", help="Print integrated loudness, true peak and LRA.")
+    p_me.add_argument("--input", required=True)
+    p_me.set_defaults(func=cmd_measure)
 
     return parser
 

@@ -1,87 +1,129 @@
-# QA, Static Audit & Final Verification Gates
+# QA and Final Verification
 
-Follow this checklist before delivering any talking-head cutaway promo MP4.
+| Section | `subtitles-fx` | `cutaway-promo` |
+|---|---|---|
+| 1. Code checks | yes | yes |
+| 2. Motion QA | yes | no |
+| 3. Style proof and contact sheets | no | yes |
+| 4. Final file | yes | yes |
 
----
-
-## 1. Mandatory 4-Frame Style Proof Gate
-
-Before writing or refactoring all production scenes, build a standalone Remotion entry (e.g., `src/cutawayProofIndex.ts`) and run [render_cutaway_proof.mjs](../templates/render_cutaway_proof.mjs) from `remotion/`:
-
-```bash
-node render_cutaway_proof.mjs
-```
-
-Verify all 4 panels on `work/cutaway_proof/proof_sheet.jpg`:
-1. **Clean speaker shot:** natural headroom, crisp edge matting, zero forehead clutter, one readable subtitle over dark clothing.
-2. **Warm-paper cutaway:** tactile depth (key glow + subtle grain + shadow), bold focal metaphor, zero HUD clutter.
-3. **Deep-obsidian comparison:** high contrast, thick beveled graphic, instant `< 0.3s` comprehension.
-4. **Deep-obsidian scarcity/grid:** balanced vertical hierarchy, crisp grid spacing, consistent gold/white contrast.
-
-Proceed to full timeline build **only after explicit visual approval**.
+`<skill>` is this skill's folder. Run commands from the project folder unless a step says `remotion/`.
 
 ---
 
-## 2. Automated Static & Code Audit
+## 1. Code Checks (both modes)
 
-Run inside `remotion/`:
+In `remotion/`:
 ```bash
 npm run typecheck
 npm run compositions
 ```
 
-Verify programmatically before rendering stills:
-- **BFS import graph from `src/index.ts`:** confirm zero imports reach deprecated HUD/wireframe folders or proof-only components.
-- **`caption_plan.json` integrity:** confirm timestamps were never altered after initial curation.
-- **Deterministic rendering:** zero `Math.random()` calls and zero CSS `@keyframes` / `transition:` rules in active source.
-- **Phone clipping guards:** every embedded/scrolling phone screen mask includes `overflow: "hidden"`, `isolation: "isolate"`, `contain: "paint"`, `clipPath`, `zIndex: 2`, and `transform: "translateZ(0)"`.
-- **SFX clearance:** every non-burst gap between consecutive `sfxCues` is `>= 1.0s`.
-- **Asset existence:** every `staticFile(...)` path resolves inside `remotion/public/`.
+- No `Math.random()`, `Date`, CSS `@keyframes` or CSS `transition` in active source. Everything comes from the frame number.
+- Every `staticFile(...)` path exists in `remotion/public/`. For `subtitles-fx`, `validate_edit_plan.py --public remotion/public` checks the plan's files.
+- `subtitles-fx`: `validate_edit_plan.py` reports 0 errors, and you have read every warning. `words.json` has status `approved`.
+- `cutaway-promo`, also:
+  - Imports reachable from `src/index.ts` contain no proof-only or abandoned components.
+  - `caption_plan.json` timestamps have not changed since they were curated.
+  - Every phone screen mask has all six guards: `overflow: "hidden"`, `isolation: "isolate"`, `contain: "paint"`, `clipPath`, `zIndex: 2`, `transform: "translateZ(0)"`.
+  - Effects are at least 1.0 s apart, except deliberate bursts. This rule is for `cutaway-promo` only.
 
 ---
 
-## 3. Multi-Keyframe Visual QA (Contact Sheets)
+## 2. Subtitles FX: Motion QA
 
-Use [render_stills.mjs](../templates/render_stills.mjs) to render ~25 keyframes covering:
-- **Every cutaway:** both **mid-animation** and **settled** frames for kinetic beats (draw-ons, card/book fans, arrow surges, disc waves, stamp slams).
-- **Scrolling phones:** both **mid-scroll** and **near-end scroll** frames (verify bottom buffer and zero rounded-corner bleed).
-- **3–4 clean speaker shots:** verify headroom, live CSS color grade, single-line caption placement, zero double-subtitles, zero neighbor collision on scaled emphasis words.
-- **Outro card:** centered logo tile inside light surface, crisp hairline, balanced metadata.
+Still frames hide bad timing, flicker and jitter, so check consecutive frames.
 
-Inspect every tile on the stitched contact sheets (`work/stills/sheet_*.jpg`) for:
-- Overlapping or clipped glyphs
-- Double text (subtitle visible during cutaway)
-- Flat/muddy contrast or unclipped specular sheen flashes
-- Blank white edges inside scrolling phone bezels
+```bash
+python <skill>/scripts/qa_motion.py --project remotion --notes work/edit_notes.json --out work/qa
+```
 
-Fix every defect, re-render **only affected frames** (`node render_stills.mjs <name1> <name2>`), re-stitch sheets, **verify sheet timestamps are newer than the last component edit**, and inspect again until zero defects remain.
+It renders three views of the real composition:
+
+| View | Shows | Finds |
+|---|---|---|
+| `probe` | A test pattern through the real camera and transitions | Empty screen edges, visible hidden regions, unplanned picture jumps |
+| `captions` | Captions alone | Missing or blinking text, text outside the safe area or over the face, jitter, leftovers |
+| `full` | The finished picture | Flicker, black frames; also the strips to look at |
+
+Results are in `work/qa/report.json` and `work/qa/sheet_*.jpg`. Exit code 1 means at least one error.
+- **Error:** fix it, normally in `edit_notes.json`, then build, validate and run again.
+- **Warning:** look at the frame and decide.
+- **Note:** expected, for example a slam crossing the safe line while it moves.
+
+By default only 6 normal phrases get a strip and captions are measured on key frames. Before delivery, run once with `--thorough`; it is slower, so split it with `--range FROM TO` if needed. Use `--reuse-bundle` only when nothing but the plan has changed. `--analyse-only` repeats the checks on frames that already exist.
+
+### Look at every sheet
+- [ ] **Hits:** the word lands on its first spoken frame, stays sharp after landing, and is readable at once
+- [ ] **Exits:** each phrase leaves cleanly, with no frame of old and new text on top of each other
+- [ ] **Transitions:** strongest at the cut, no visible mirror edge, no double image left behind
+- [ ] **Words behind the speaker:** clean hair edge, no colour change on the first or last matte frame, word still readable
+- [ ] **Hidden regions:** gone on the first and last frames of the range
+- [ ] **Readability:** over skin, dark clothing and bright areas
+- [ ] **Text:** matches the approved transcript, with one spelling per word
 
 ---
 
-## 4. Final Render & Platform Verification
+## 3. Cutaway Promo: Style Proof and Contact Sheets
 
-Render the composition (`npm run render` from `remotion/`):
-- Preserve any prior MP4 if doing A/B comparisons.
-- If `remotion.config.ts` sets `Config.setVideoImageFormat("jpeg")` (recommended for speed at quality `95`), note that FFmpeg encodes JPEG-sourced frames as `yuvj420p` / `bt470bg` / `pc` range even if `pixelFormat` is configured as `yuv420p`.
+### 4-frame style proof
+Before building the scenes, create `src/cutawayProofIndex.ts` with one composition per proof, ids starting with `Proof`. Copy [render_cutaway_proof.mjs](../templates/render_cutaway_proof.mjs) into `remotion/` and run it there:
 
-Run the platform-safe limiter pass:
 ```bash
-python ./scripts/master_audio.py limit-mp4 --input output/promo.mp4 --output output/promo_final.mp4
+node render_cutaway_proof.mjs                         # every composition starting with "Proof"
+node render_cutaway_proof.mjs ProofHook ProofCta:24   # only these, the second at frame 24
 ```
 
-Then verify both container metadata and loudness:
+Without a frame number it uses the composition's `proofFrame` default prop, or 60% of its length. Environment variables: `PROOF_ENTRY`, `PROOF_PREFIX`, `PROOF_OUT`, `PROOF_COLS`.
+
+Check `work/cutaway_proof/proof_sheet.jpg`:
+1. **Clean speaker:** natural headroom, clean matte edge, nothing around the head, one readable subtitle.
+2. **Light cutaway:** depth from light, grain and shadow; one bold metaphor.
+3. **Dark comparison:** high contrast, understood in under 0.3 s.
+4. **Dark grid or numeral:** balanced layout, even spacing.
+
+Continue **only after the user approves**.
+
+### Key frames
+Copy [render_stills.mjs](../templates/render_stills.mjs) into `remotion/`, set its `FRAMES` list, and set the `COMPOSITION_ID` environment variable (default `MainPromo`). Run `node render_stills.mjs`, or add names to render only those. Cover about 25 frames:
+- Every cutaway, mid-animation **and** settled
+- Scrolling phones, mid-scroll and near the end
+- 3-4 clean speaker shots
+- The outro
+
+Look on `work/stills/sheet_*.jpg` for clipped or overlapping text, a subtitle during a cutaway, flat contrast, unclipped highlights, and white edges in phone screens. Fix, render the affected frames again, and confirm that the sheets are newer than the last code change.
+
+Stills do not show motion. Also watch each cutaway and transition in `npm run studio`.
+
+---
+
+## 4. The Final File (both modes)
+
 ```bash
-ffprobe -v quiet -print_format json -show_format -show_streams output/promo_final.mp4
-ffmpeg -i output/promo_final.mp4 -af "loudnorm=I=-14:TP=-1.0:LRA=11:print_format=json" -f null -
+python <skill>/scripts/master_audio.py master-mp4 --input output/render.mov --output output/final.mp4
 ```
 
-### Acceptance Gates
+Use the file you rendered as `--input`. This is always the last step. It sets loudness, limits true peak, checks that the video stream is unchanged, and must print `"passed": true` (exit code 0). `limit-mp4` does not set loudness and does not replace it.
+
+```bash
+ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_packets,pix_fmt,color_space -of default=nw=1 output/final.mp4
+python <skill>/scripts/master_audio.py measure --input output/final.mp4
+```
+
 | Check | Target |
-| :--- | :--- |
-| Video codec & size | H.264 High, `1080x1920`, `9:16` DAR, progressive |
-| Frame rate & duration | Exact `30/1` CFR, exact expected `nb_frames` & duration |
-| Web streaming flag | `+faststart` (`moov` atom at beginning of file) |
-| Audio codec | AAC LC, `48000 Hz`, stereo, `~256 kbps` |
-| Integrated loudness | **`-13.5` to `-14.5 LUFS`** (sweet spot `-14.0 LUFS`) |
-| True peak | **`<= -1.0 dBTP`** (prevents distortion on IG/TikTok/Shorts re-encode) |
-| Loudness range (`LRA`) | Typical `2.0-3.5 LU` on final speech-led mix (`>= 4.0 LU` on raw BGM stem) |
+|---|---|
+| Video | H.264, `1080x1920`, `30/1` fps |
+| Frames | Exactly the planned number (`durationInFrames`) |
+| Colour | `yuv420p`, `bt709` with the starter's settings |
+| Audio | AAC, 48 kHz, stereo |
+| Integrated loudness | `-14 LUFS` within `0.5` |
+| True peak | `-1.0 dBTP` or lower |
+
+A `cutaway-promo` project without the starter's `remotion.config.ts` may give `yuvj420p` and `bt470bg` because of JPEG frames. Set the pixel format and colour space there.
+
+Loudness range (LRA) of a speech mix is usually low. The `LRA >= 4.0` rule is for choosing music, not for the final file.
+
+**Last, play the whole file once**, on a phone if possible, with sound:
+- Lips, words and captions match at the start, middle and end.
+- No effect hides a word or startles.
+- Captions stay clear of the platform's buttons.
