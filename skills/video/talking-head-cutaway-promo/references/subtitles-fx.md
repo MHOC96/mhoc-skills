@@ -1,10 +1,10 @@
 # Subtitles FX: Animated Subtitles on Your Own Footage
 
-The footage stays on screen from the first frame to the last. Subtitles, camera moves, transitions and sound effects are laid over it, all driven by one file, `edit_plan.json`. There are no full-screen graphics and no music.
+The speaker stays on screen from the first frame to the last. Subtitles, camera moves, transitions and sound effects are laid over it, all driven by one file, `edit_plan.json`. There is no music. Optional animated scenes can replace the room behind the speaker for a few seconds.
 
 `<skill>` is this skill's folder. Run commands from the project folder unless a step says `remotion/`.
 
-**Contents:** [1 Starter](#1-the-starter-project) · [2 Footage](#2-inspect-the-footage) · [3 Transcript](#3-transcribe-and-correct) · [4 Alignment](#4-align-the-words) · [5 edit_notes](#5-edit_notesjson) · [6 edit_plan](#6-build-and-validate-edit_planjson) · [7 Styles and look](#7-caption-styles-and-look-rules) · [8 Words behind the speaker](#8-words-behind-the-speaker) · [9 Sample and QA](#9-sample-approval-and-qa) · [10 Full render](#10-full-render-in-parts) · [11 Problems](#11-common-problems)
+**Contents:** [1 Starter](#1-the-starter-project) · [2 Footage](#2-inspect-the-footage) · [3 Transcript](#3-transcribe-and-correct) · [4 Alignment](#4-align-the-words) · [5 edit_notes](#5-edit_notesjson) · [6 edit_plan](#6-build-and-validate-edit_planjson) · [7 Styles and look](#7-caption-styles-and-look-rules) · [8 Words behind the speaker](#8-words-behind-the-speaker) · [Mixed scripts](#mixed-scripts) · [Background scenes](#background-scenes) · [9 Sample and QA](#9-sample-approval-and-qa) · [10 Full render](#10-full-render-in-parts) · [11 Problems](#11-common-problems)
 
 ---
 
@@ -18,12 +18,13 @@ The footage stays on screen from the first frame to the last. Subtitles, camera 
 | `src/SubtitlesFx.tsx`, `src/Root.tsx` | The `SubtitlesFx` composition. It reads size and length from the plan |
 | `src/captions/` | Six caption styles, automatic layout, fonts |
 | `src/motion/` | Camera and transitions |
+| `src/scenes/`, `src/graphics/` | Background scenes, glass drops and small drawings, each folder with a README |
 | `src/audio/` | Voice and effects mix |
 | `public/sfx/` | Sound effects, `manifest.json` (the project does not compile without it) and `credits.json` (sources and licences) |
 | `public/example/` | A 3-second neutral example. `npm run example` renders it to `out/example.mp4`; delete the folder when you no longer need it |
 | `public/media/speaker.mp4` | **You add this:** the footage |
 | `public/media/voice.wav` | **You add this:** output of `master_audio.py voice` |
-| `public/media/matte_*.webm` | **You add these**, only for words behind the speaker |
+| `public/media/matte_*.webm` | **You add these**, only for words behind the speaker. `full_*.webm` for background scenes |
 | `public/edit_plan.json` | **You build this** |
 
 Scripts: `npm run studio` (preview), `npm run typecheck`, `npm run compositions`, `npm run render` (whole video to `remotion/out/video.mp4`).
@@ -143,7 +144,7 @@ python <skill>/scripts/align_words.py --audio work/voice16k.wav --text transcrip
 
 ## 5. edit_notes.json
 
-This is the only file you write by hand. It holds the facts about this video and your decisions. Every key is optional. Frames start at 0, and an `endFrame` is the first frame **after** the range.
+This is the only file you write by hand. It holds the facts about this video and your decisions. Every key is optional. [example-edit-notes.json](./example-edit-notes.json) is the complete file of a finished 80 s video with six scenes. Frames start at 0, and an `endFrame` is the first frame **after** the range.
 
 ```json
 {
@@ -170,9 +171,10 @@ This is the only file you write by hand. It holds the facts about this video and
 | `avoid` | Boxes, such as a shirt logo, that captions should not cover. Footage pixels |
 | `cuts` | **Every** cut in the footage. A plain number lets the builder decide on an effect; `transition` is `whip`, `zoomblur`, `rgbsplit`, `flash` or `none`. Optional: `direction`, `durationInFrames` (2-24) |
 | `hidden_regions` | Unwanted graphics in the footage: everything below a row (`hideBelowY`), or a box (`x`, `y`, `w`, `h`). The camera zooms until they are off screen |
-| `words` | Per word id: `emphasis` (0, 1, 2), `style`, `anchor` (`chest`, `lower`), `break_before`, `join_next`, and `endFrame` for the last word of a phrase. Misspelled keys inside a word are ignored without a warning |
+| `words` | Per word id: `emphasis` (0, 1, 2), `style`, `anchor` (`chest`, `lower`), `break_before`, `join_next`, and `endFrame` for the last word of a phrase. Unknown keys are refused |
 | `behind` | Word ids, or `{"word", "endFrame"}`, to put behind the speaker |
 | `mattes` | `[{"startFrame", "endFrame", "src"}]`. Not needed when files are named `matte_<start>_<end>.webm` in `public/media/` |
+| `scenes`, `glass_sweat`, `graphics` | See [Background scenes](#background-scenes) |
 | `camera` | Your own segments. They replace the automatic camera in the shot they start in |
 | `impacts` | Extra camera shakes, `{"frame", "strength"}` with strength above 0 and up to 1 |
 | `sfx` | `files` and `gain_db` per moment (`slam`, `behind`, `stack`, `cascade`, `sweep`, `whip`, `zoomblur`, `rgbsplit`, `flash`), and `add` for extra cues |
@@ -251,22 +253,64 @@ The ONNX weights download on first use and are checked by checksum. No other set
 
 ---
 
-## Background scenes, graphics and mixed scripts (optional)
+## Mixed scripts
 
-- **Mixed scripts:** the text shown is `text` in words.json, so non-English words can be in their own script
-  and English words in Latin letters. Keep word ids and times unchanged when changing text. Sinhala uses
-  Gemunu Libre ExtraBold beside Anton, splits letters by grapheme cluster and is never uppercased.
-- **Scenes** (`scenes` in edit_notes.json: `kind`, `startFrame`, `endFrame`, `beats` as word ids, `labels`)
-  replace the room behind the speaker. Each needs a full-body matte covering its range, must not cross a cut
-  and must not overlap another scene. Kinds: fire, heatice, water, research, battery, habits
-  (see `src/scenes/README.md`). `glass_sweat` adds drops on glass; `graphics` adds small illustrations
-  (see `src/graphics/README.md`).
-- **Full-body mattes:** `matte_rvm.py --range A:B --body-points points.json --body-cache sam.npy
-  --body-step 8 --prop-mask mask.png`. RVM does the edges, SAM 2 (Apache-2.0, needs `transformers`) on every
-  8th frame removes chairs and other furniture, static masks keep a microphone arm. On a 4-core CPU allow
-  about 3 seconds per frame. Run `--help` for all options.
-- Render with `--gl=angle`; the scenes use WebGL.
-- Make only as many scenes as the story needs (about 6 in 80 s), and show a sample before the full render.
+Native words in their own letters, English words in Latin letters, in the same phrase. Ask which the user wants before building: all romanized, or mixed.
+
+1. Align as usual. `words.json` then holds both spellings of every word.
+2. `python <skill>/scripts/mix_scripts.py --words work/words.json --out work/words_mixed.json --check mixed_check.txt`
+3. **STOP: someone who reads the language checks `mixed_check.txt`.** They corrected the romanized line before, not this one. Correct single words with `--set <id>=<word>` and run it again from `words.json`.
+4. Use `work/words_mixed.json` as `--words` for the builder, the validator and `write_srt.py`.
+
+Ids and times stay the same, so `edit_notes.json` still fits. Sinhala uses Gemunu Libre ExtraBold beside Anton for Latin, drawn 1.25x larger to look equally tall. Letter effects split by grapheme cluster, so conjuncts stay whole.
+
+---
+
+## Background scenes
+
+For a few seconds the room disappears and an animated scene plays behind the cut-out speaker. About 6 scenes in 80 s is plenty. Show a sample with one scene before making the other cut-outs, because the cut-outs take the most time.
+
+```json
+"scenes": [{"kind": "research", "startFrame": 1149, "endFrame": 1236, "beats": [95, 99], "labels": ["Journal"]}],
+"glass_sweat": [{"startFrame": 47, "endFrame": 104}],
+"graphics": [{"kind": "scale", "word": 113, "beats": [113, 116], "endFrame": 1440}]
+```
+
+| Key | Kinds | Notes |
+|---|---|---|
+| `scenes` | `fire`, `heatice`, `water`, `research`, `battery`, `habits` | Full-frame background. `beats` are **word ids**. May not cross a cut or overlap another scene. Without a covering `full_<start>.webm` it is left out with a warning |
+| `glass_sweat` | - | Water drops running down the lens, in front of everything but the captions. No cut-out needed. Keeps clear of a centred face |
+| `graphics` | `scale`, `battery`, `paper`, `checklist`, `sweat`, `flame`, `splash` | Small drawing beside the head, placed with `--face`. Looks weaker than a scene; use it for what no scene covers |
+
+What each beat does and good lengths: `src/scenes/README.md` and `src/graphics/README.md` in the starter. For another topic, write a new scene component in `src/scenes/`, add its kind to `SceneKind` in `types.ts`, to `SceneLayer.tsx`, and to the kinds in `build_edit_plan.py` and `validate_edit_plan.py`. Show only what is said: no invented numbers, findings or logos.
+
+### Full-body cut-out
+
+The matte must hold the whole person, both arms, and anything in front of them such as a microphone, but no chair.
+
+```bash
+python <skill>/scripts/matte_rvm.py --input remotion/public/media/speaker.mp4 --range 1146:1240 --rgb clean \
+  --body-points work/points_1146.json --body-cache work/sam_1146.npy --body-step 8 --hair-line 690 \
+  --prop-mask work/prop_mic.png --prop-mask work/prop_cable.png --prop-frame 122 \
+  --out remotion/public/media/full_1146.webm
+```
+
+- Start 3-5 frames before the scene and end 4 after it, inside one shot.
+- `--body-points`: pixel positions on the **first frame of the range**. Look at that frame and choose 6-12 in all: `body` on face, shirt, both forearms, hands and trousers, `not_body` on the chair, the wall and the gap between arm and body. If a bit of chair stays, mark it with a `clear` polygon (or `clear_dark` where skin may pass). If a hole appears in dark clothes, put a `solid` box there.
+  ```json
+  {"body": [[530, 560], [400, 1150], [60, 1050], [1000, 1080], [500, 1500]],
+   "not_body": [[120, 825], [1000, 700], [845, 1480]],
+   "solid": [[200, 1000, 700, 1890]],
+   "clear": [[[0, 700], [284, 700], [200, 814], [0, 893]]]}
+  ```
+- `--prop-mask`: a 1080x1920 PNG, white on black with a 1 px soft edge, drawn over the frame given by `--prop-frame`. Use one file for each part that can move by itself: microphone, arm, cable. With a fixed camera the same masks serve every range.
+- `--hair-line`: a row just below the hair, at about ear or mouth height. Above it only RVM decides, which keeps curls.
+- Check about 6 frames per range over a plain bright colour: hair, fast hands, collar, the gap under the arm.
+- **Time on a 4-core CPU:** 94 frames in 4.5 minutes plus about 9 s for every 8th frame. `--body-step 1` is slightly cleaner but took 10-14 s per frame.
+
+Bundle again after adding cut-outs. Scenes are drawn with WebGL: render with `--gl=angle`, which is already in the config.
+
+---
 
 ## 9. Sample, approval and QA
 

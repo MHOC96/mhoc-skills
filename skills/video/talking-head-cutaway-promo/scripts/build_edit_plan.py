@@ -249,6 +249,10 @@ class Notes:
             if not {"startFrame", "endFrame"} <= r.keys() or not ("hideBelowY" in r or {"x", "y", "w", "h"} <= r.keys()):
                 raise PlanError(f"hidden region needs startFrame, endFrame and either hideBelowY or x, y, w, h: {r}")
         self.words = {str(k): v for k, v in raw.get("words", {}).items()}
+        known = {"emphasis", "style", "anchor", "break_before", "join_next", "endFrame"}
+        for k, v in self.words.items():
+            if unknown := sorted(set(v) - known):
+                raise PlanError(f"edit_notes words {k}: unknown key {', '.join(unknown)}. Known: {', '.join(sorted(known))}")
         for wid, note in self.words.items():
             if note.get("style") not in (None,) + STYLES:
                 raise PlanError(f"word {wid}: unknown style '{note['style']}'. Use one of: {', '.join(STYLES)}")

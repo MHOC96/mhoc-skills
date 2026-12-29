@@ -2,13 +2,14 @@
 name: talking-head-cutaway-promo
 description: >-
   Edits vertical talking-head video (1080x1920, 30 fps) with Remotion, in two
-  modes. "subtitles-fx" keeps the footage on screen and adds punchy animated
-  subtitles, camera moves, transitions and sound effects. "cutaway-promo" turns
+  modes. "subtitles-fx" keeps the speaker on screen and adds punchy animated
+  subtitles, camera moves, transitions, sound effects and, if wanted, animated
+  scenes that replace the background behind the cut-out speaker. "cutaway-promo" turns
   the footage into a promo reel with full-screen Vox/Apple-keynote graphic
   cutaways, music and calm 3-tier subtitles. Use when asked to add subtitles or
   captions to a video, make punchy, animated, kinetic, word-by-word or
-  TikTok/Reels/Shorts-style captions, subtitle Sinhala, Singlish or other
-  non-English speech, put words behind the speaker, or produce or upgrade a
+  TikTok/Reels/Shorts-style captions, subtitle Sinhala, Singlish, mixed
+  Sinhala-English or other non-English speech, animate what the speaker says, put words behind the speaker, or produce or upgrade a
   talking-head course, founder, SaaS, coaching or creator promo.
 ---
 
@@ -19,7 +20,7 @@ description: >-
 | | `subtitles-fx` | `cutaway-promo` |
 |---|---|---|
 | Use when | The user wants their own video, better: subtitles, energy, polish | The user wants a promo that explains or sells with graphics |
-| On screen | Footage all the time | About half footage, half full-screen graphics |
+| On screen | The speaker all the time; the room can give way to a scene for 1-5 s | About half footage, half full-screen graphics |
 | Subtitles | Bold, large, animated, driven by `edit_plan.json` | Calm lower third, hidden during graphics |
 | Sound | Voice and effects, no music | Voice, music and sparse effects |
 | Needs from the user | A correction pass on the transcript | Brand assets, music mood, approval of a style proof |
@@ -43,6 +44,7 @@ project/
 2. In `remotion/`: `npm install`, then `npx remotion browser ensure`. Optional test without your own video: `npm run example`.
 3. Create a Python virtual environment (3.10 or newer) and install what the steps need:
    `python -m pip install numpy pillow av tqdm soundfile torch transformers faster-whisper onnxruntime opencv-python-headless`
+   For background scenes also `torchvision`, in the version that matches `torch`.
 4. Put FFmpeg and ffprobe on `PATH`. Most scripts call them by name.
 5. Check, and fix everything marked `MISSING`: `python <skill>/scripts/doctor.py --project remotion --models models --work work`
 
@@ -68,16 +70,19 @@ Read [subtitles-fx.md](./references/subtitles-fx.md) first. It has the file form
    ```bash
    python <skill>/scripts/align_words.py --audio work/voice16k.wav --text transcript_review.txt --model <ctc-model> --out work/words.json --status approved
    ```
-6. **Write `work/edit_notes.json`**: face box, cuts, hidden regions, logos to avoid, words to put behind the speaker.
+6. **Write `work/edit_notes.json`**: face box, cuts, hidden regions, logos to avoid, words to put behind the speaker, background scenes. A complete finished example is [example-edit-notes.json](./references/example-edit-notes.json).
+   - *Mixed scripts* (native words in their own letters, English in Latin): run `mix_scripts.py` first, let the user read its `--check` file, and use the mixed file as `--words` from here on.
+     `python <skill>/scripts/mix_scripts.py --words work/words.json --out work/words_mixed.json --check mixed_check.txt`
 7. **Build and validate the plan.** Never edit `edit_plan.json` by hand: change the notes and build again.
    ```bash
-   python <skill>/scripts/build_edit_plan.py --words work/words.json --notes work/edit_notes.json --public remotion/public --out remotion/public/edit_plan.json --matte-requests work/matte_requests.json --explain
-   python <skill>/scripts/validate_edit_plan.py remotion/public/edit_plan.json --words work/words.json --notes work/edit_notes.json --public remotion/public
+   python <skill>/scripts/build_edit_plan.py --words work/words.json --notes work/edit_notes.json --face work/face.json --public remotion/public --out remotion/public/edit_plan.json --matte-requests work/matte_requests.json --explain
+   python <skill>/scripts/validate_edit_plan.py remotion/public/edit_plan.json --words work/words.json --notes work/edit_notes.json --face work/face.json --public remotion/public
    ```
 8. **Make the mattes** listed in `work/matte_requests.json`, if any, then repeat step 7.
    ```bash
    python <skill>/scripts/matte_rvm.py --input remotion/public/media/speaker.mp4 --range <start>:<end> --out remotion/public/media/matte_<start>_<end>.webm
    ```
+   Background scenes need a **full-body** cut-out named `full_<start>.webm`: see [Background scenes](./references/subtitles-fx.md#background-scenes).
 9. **STOP: the user approves a sample.** Render 6-8 seconds that include a key word, a cut and a normal phrase (in `remotion/`):
    `npx remotion render src/index.ts SubtitlesFx ../work/sample.mp4 --frames=0-219`
 10. **Run motion QA** and look at every sheet it writes:
@@ -151,6 +156,7 @@ Then run the checks in [qa-and-verification.md](./references/qa-and-verification
 | `build_edit_plan.py`, `validate_edit_plan.py` | subtitles-fx | Create and check `edit_plan.json` |
 | `matte_rvm.py` | both | Cut out the speaker, for a whole video or a few seconds |
 | `grade_speaker.py` | cutaway | Measure exposure and colour drift |
+| `mix_scripts.py` | subtitles-fx | Show native words in their own script, English in Latin |
 | `write_srt.py` | subtitles-fx | Normal `.srt` subtitles from the plan |
 | `qa_motion.py` | subtitles-fx | Frame strips and automatic motion checks |
 | `master_audio.py` | both | Voice, music, effects, final loudness |

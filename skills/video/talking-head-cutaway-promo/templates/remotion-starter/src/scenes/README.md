@@ -41,6 +41,33 @@ Four panels around him and a ring that closes one quarter per panel. The order i
 
 A panel lands about 4 frames after its beat and gets its tick 10 frames after it. Leave at least 25 frames after beat 3; with less, the last tick comes sooner. Start the scene about 8 frames before beat 0 so that the ring can open.
 
-## fire, heatice, water
+## fire
 
-To be filled in by their author: beats and length.
+Good length 45-90 frames.
+
+| beat | what happens |
+| --- | --- |
+| 0 | Embers and a low glow in the dark |
+| 1 | A wall of flame surges up; it passes his head after about 4 frames. Default: beat 0 + 20 |
+
+## heatice
+
+Good length 70-100 frames. The top stays calm, so a giant `behind` word on beat 1 works well.
+
+| beat | what happens |
+| --- | --- |
+| 0 | Rings of heat pulse from behind his head and swell |
+| 1 | A cold front freezes the picture piece by piece, then snow crystals grow at the sides. Default: beat 0 + 43 |
+
+## water
+
+Good length 40-80 frames.
+
+| beat | what happens |
+| --- | --- |
+| 0 | Waves rise at both sides, crash behind his head and swallow the camera |
+| 1 | Under water; glowing + and - ions float up. Default: beat 0 + 18 |
+
+## GlassSweat
+
+Not a scene: set by `glass_sweat` in edit_notes.json. Drops pop up on the lens and a few run down. Good length 45-90 frames. The area kept clear of drops is made for a centred face; change it in `GlassSweat.tsx` if the speaker sits elsewhere.

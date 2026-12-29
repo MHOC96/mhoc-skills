@@ -58,4 +58,12 @@ Optional extra field `layout` in the plan entry. `size` is always the width.
 
 ## sweat, flame, splash
 
-To be filled in by their author: beats, size, duration.
+Size 240-420 px. The exit takes about 6 frames.
+
+| kind | beat 0 | beat 1 (optional) | length |
+| --- | --- | --- | --- |
+| `sweat` | Drops burst out, three cling and run down | - | 40 frames or more |
+| `flame` | Lights small, or at full size if there is no beat 1 | Blazes up | 15 or more after the blaze |
+| `splash` | A water crown bursts | Bubbles with + and - rise | 40 or more with bubbles |
+
+These three look like stickers next to a real scene. Prefer `glass_sweat`, `fire` and `water` where a cut-out is possible.
